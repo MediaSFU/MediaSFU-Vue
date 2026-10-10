@@ -1,3 +1,4 @@
+import { applyCameraEncodingPolicy, cameraSimulcastOff } from './roomVideoPolicy';
 import {
   QnHDCons,
   sdCons,
@@ -30,6 +31,7 @@ import { aParams as audio_Params } from "mediasfu-shared";
 import type { AParamsType } from "mediasfu-shared";
 import type { types as MediasoupClientTypes } from "mediasoup-client";
 import type { MeetingRoomParams, VidCons, ShowAlert, ResponseJoinRoom, EventType } from "../../@types/types";
+import { freshRoomVideoParams } from './roomVideoParams';
 
 type RtpCapabilities = MediasoupClientTypes.RtpCapabilities;
 
@@ -64,6 +66,10 @@ export interface UpdateRoomParametersClientParameters {
   islevel: string;
   showAlert?: ShowAlert;
   data: ResponseJoinRoom;
+  /** Disable camera simulcast even in larger rooms. */
+  simulcastOff?: boolean;
+  /** Capacity hint used only when the server does not return capacity. */
+  roomCapacity?: number;
   // update functions
   updateRtpCapabilities: (rtpCapabilities: RtpCapabilities | null) => void;
   updateRoomRecvIPs: (roomRecvIPs: string[]) => void;
@@ -117,6 +123,10 @@ export interface UpdateRoomParametersClientParameters {
 
 export type UpdateRoomParametersClientOptions = {
   parameters: UpdateRoomParametersClientParameters;
+  /** Disable camera simulcast even in larger rooms. */
+  simulcastOff?: boolean;
+  /** Capacity hint used only when the server does not return capacity. */
+  roomCapacity?: number;
 };
 
 // Export type definition for the function
@@ -225,7 +235,7 @@ export type UpdateRoomParametersClientType = (options: UpdateRoomParametersClien
  * });
  */
 
-export const updateRoomParametersClient = ({ parameters }: UpdateRoomParametersClientOptions): void => {
+export const updateRoomParametersClient = ({ parameters, simulcastOff = parameters.simulcastOff, roomCapacity = parameters.roomCapacity }: UpdateRoomParametersClientOptions): void => {
   try {
     const {
       screenPageLimit,
@@ -378,16 +388,8 @@ export const updateRoomParametersClient = ({ parameters }: UpdateRoomParametersC
 
     let frameRateValue = frameRate ? frameRate : 10;
 
-    let vParamsValue = { ...vParams };
-    let hParamsValue = { ...hParams };
- 
-    if (Object.keys(vParamsValue).length == 0) {
-      vParamsValue = { ...video_Params };
-    }
-
-    if (Object.keys(hParamsValue).length == 0) {
-      hParamsValue = { ...host_Params };
-    }
+    let vParamsValue = freshRoomVideoParams(vParams, video_Params);
+    let hParamsValue = freshRoomVideoParams(hParams, host_Params);
 
     if (targetResolution == "hd") {
       frameRateValue = hdFrameRate;
@@ -450,26 +452,11 @@ export const updateRoomParametersClient = ({ parameters }: UpdateRoomParametersC
       });
     }
 
-    if (data.recordingParams.recordingVideoSupport) {
-      vParamsValue.encodings.forEach((encoding: Partial<VParamsType["encodings"][0]>) => {
-        if (encoding.maxBitrate) {
-          encoding.maxBitrate *= 1.2;
-        }
-      });
-
-      hParamsValue.encodings.forEach((encoding: Partial<HParamsType["encodings"][0]>) => {
-        if (encoding.maxBitrate) {
-          encoding.maxBitrate *= 1.2;
-        }
-      });
-
-      if (hParamsValue.codecOptions && hParamsValue.codecOptions.videoGoogleStartBitrate) {
-        hParamsValue.codecOptions.videoGoogleStartBitrate *= 1.2;
-      }
-      if (vParamsValue.codecOptions && vParamsValue.codecOptions.videoGoogleStartBitrate) {
-        vParamsValue.codecOptions.videoGoogleStartBitrate *= 1.2;
-      }
-    }
+    const singleCameraEncoding = cameraSimulcastOff(data.meetingRoomParams.type, data.capacity, {
+      simulcastOff, roomCapacity,
+    });
+    applyCameraEncodingPolicy(hParamsValue, singleCameraEncoding);
+    applyCameraEncodingPolicy(vParamsValue, singleCameraEncoding);
 
     updateVidCons(vidCons);
     updateFrameRate(frameRateValue);

@@ -1261,6 +1261,10 @@ export interface MediasfuGenericOptions {
    * @example { action: 'join', userName: 'Bot', meetingID: 'room123' }
    * @example { action: 'create', userName: 'Host', duration: 60, eventType: 'webinar', capacity: 100 }
    */
+  /** Disable camera simulcast even in larger rooms. */
+  simulcastOff?: boolean;
+  /** Capacity hint for servers that omit capacity in their join response. */
+  roomCapacity?: number;
   noUIPreJoinOptions?: CreateMediaSFURoomOptions | JoinMediaSFURoomOptions;
   
   /**
@@ -6649,6 +6653,8 @@ async function join_Room({
 
       try {
         updateRoomParametersClient({
+          simulcastOff: props.simulcastOff,
+            roomCapacity: props.roomCapacity ?? (props.noUIPreJoinOptions && 'capacity' in props.noUIPreJoinOptions ? props.noUIPreJoinOptions.capacity : undefined),
           parameters: {
             ...allParameters.value,
             data: data,
