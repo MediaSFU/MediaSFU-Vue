@@ -941,6 +941,8 @@ import { dispStreams } from 'mediasfu-shared';
 import { stopShareScreen } from 'mediasfu-shared';
 import { checkScreenShare } from 'mediasfu-shared';
 import { startShareScreen } from 'mediasfu-shared';
+import type { ScreenAudioChoice, ScreenAudioMode } from 'mediasfu-shared';
+import { promptScreenAudioChoice } from '../miscComponents/promptScreenAudioChoice';
 import { requestScreenShare } from 'mediasfu-shared';
 import { reorderStreams } from 'mediasfu-shared';
 import { getVideos } from 'mediasfu-shared';
@@ -1383,6 +1385,21 @@ export interface MediasfuGenericOptions {
     provider?: string;
     isDefault?: boolean;
   }>;
+
+  /**
+   * Screen-share audio: `ask` (default) offers "Screen + audio" before the browser's picker, `always` requests the
+   * audio without asking, `never` shares video only. Applies only when the media server supports screen audio and
+   * the browser can capture it (Chromium desktop).
+   */
+  screenAudioMode?: ScreenAudioMode;
+
+  /** Set to `false` to never share the audio of a shared tab or screen. Default `true`. */
+  screenAudioEnabled?: boolean;
+
+  /**
+   * Replaces the "Share audio too?" dialog. Resolve with `audio`, `video` (screen only) or `null` (cancel the share).
+   */
+  screenAudioPrompt?: () => Promise<ScreenAudioChoice>;
 }
 
 // Props with defaults
@@ -1416,6 +1433,9 @@ const props = withDefaults(defineProps<MediasfuGenericOptions>(), {
   personalTranslationUsername: undefined,
   uiOverrides: undefined,
   userVoiceClones: undefined,
+  screenAudioMode: undefined,
+  screenAudioEnabled: undefined,
+  screenAudioPrompt: undefined,
 });
 
 /**
@@ -1642,6 +1662,14 @@ const recordingVideoParticipantsFullRoomSupport = ref<boolean>(false);
 const recordingPreferredOrientation = ref<string>('landscape');
 const recordingSupportForOtherOrientation = ref<boolean>(false);
 const recordingMultiFormatsSupport = ref<boolean>(false);
+
+// Screen-share audio
+const screenAudioProducer = shallowRef<Producer | null>(null); // Audio shared with the screen share, or null
+const supportsScreenAudio = ref<boolean>(false); // The media server accepts screen-share audio
+const screenAudioEnabled = ref<boolean>(props.screenAudioEnabled ?? true); // Ask the browser for the screen's audio
+const screenAudioMode = ref<ScreenAudioMode>(props.screenAudioMode ?? 'ask'); // Offer "Screen + audio" before sharing
+watch(() => props.screenAudioEnabled, (value) => { if (value !== undefined) screenAudioEnabled.value = value; });
+watch(() => props.screenAudioMode, (value) => { if (value !== undefined) screenAudioMode.value = value; });
 
 // User recording parameters
 const userRecordingParams = ref<UserRecordingParams>({
@@ -4094,6 +4122,8 @@ const mediaSFUFunctions = () => {
     stopShareScreen,
     checkScreenShare,
     startShareScreen,
+    screenAudioPrompt:
+      props.screenAudioPrompt ?? (() => promptScreenAudioChoice({ isDarkMode: modernMenuDarkMode.value })),
     requestScreenShare,
     reorderStreams,
     prepopulateUserMedia,
@@ -4235,6 +4265,10 @@ const getAllParams = () => {
     recordingPreferredOrientation: recordingPreferredOrientation.value,
     recordingSupportForOtherOrientation: recordingSupportForOtherOrientation.value,
     recordingMultiFormatsSupport: recordingMultiFormatsSupport.value,
+    screenAudioProducer: screenAudioProducer.value as unknown as Producer | null,
+    supportsScreenAudio: supportsScreenAudio.value,
+    screenAudioEnabled: screenAudioEnabled.value,
+    screenAudioMode: screenAudioMode.value,
     userRecordingParams: userRecordingParams.value,
     canRecord: canRecord.value,
     startReport: startReport.value,
@@ -4640,6 +4674,10 @@ const getAllParams = () => {
     updateRecordingPreferredOrientation: (value: string) => (recordingPreferredOrientation.value = value),
     updateRecordingSupportForOtherOrientation: (value: boolean) => (recordingSupportForOtherOrientation.value = value),
     updateRecordingMultiFormatsSupport: (value: boolean) => (recordingMultiFormatsSupport.value = value),
+    updateScreenAudioProducer: (value: Producer | null) => (screenAudioProducer.value = value),
+    updateSupportsScreenAudio: (value: boolean) => (supportsScreenAudio.value = value),
+    updateScreenAudioEnabled: (value: boolean) => (screenAudioEnabled.value = value),
+    updateScreenAudioMode: (value: ScreenAudioMode) => (screenAudioMode.value = value),
     updateUserRecordingParams: (value: UserRecordingParams) => (userRecordingParams.value = value),
     updateCanRecord: (value: boolean) => (canRecord.value = value),
     updateStartReport: (value: boolean) => (startReport.value = value),
@@ -6924,6 +6962,8 @@ async function closeAndReset() {
   closeProducerInstance(localVideoProducer.value);
   closeProducerInstance(audioProducer.value);
   closeProducerInstance(localAudioProducer.value);
+  closeProducerInstance(screenAudioProducer.value);
+  screenAudioProducer.value = null;
   closeProducerInstance(screenProducer.value);
   closeProducerInstance(localScreenProducer.value);
 

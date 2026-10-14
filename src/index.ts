@@ -39,6 +39,29 @@ export {
   type JoinRoomClientOptions,
 } from './ProducerClient/producerClientEmits/joinRoomClient';
 
+// Screen-share audio and media-socket connection errors (runtime in mediasfu-shared).
+export {
+  connectSendTransportScreenAudio,
+  disconnectSendTransportScreenAudio,
+  toggleScreenAudio,
+  setScreenAudioVolume,
+  isScreenAudioProducer,
+  canCaptureDisplayAudio,
+  MediaSocketConnectError,
+  describeMediaSocketError,
+  isRetryableMediaSocketError,
+  isMediaSocketConnectError,
+} from 'mediasfu-shared';
+export type {
+  ScreenAudioChoice,
+  ScreenAudioMode,
+  MediaSocketConnectPhase,
+  MediaConnectionRejectionReason,
+  MediaSocketConnectErrorDetails,
+} from 'mediasfu-shared';
+export { default as ScreenAudioPlayer } from './methods/utils/ScreenAudioPlayer/ScreenAudioPlayer.vue';
+export type { ScreenAudioPlayerProps } from './methods/utils/ScreenAudioPlayer/ScreenAudioPlayer.vue';
+
 // Services - Socket receive helpers and framework-level integrations
 export * from './services/translationReceiveMethods';
 export * from './services/liveSubtitleService';

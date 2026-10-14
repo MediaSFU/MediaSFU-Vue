@@ -18,6 +18,8 @@ export interface Participant {
   videoID: string;
   ScreenID?: string;
   ScreenOn?: boolean;
+  /** Producer id of this participant's screen-share audio, when they share it. */
+  ScreenAudioID?: string;
   islevel?: string;
   isAdmin?: boolean;
   isHost?: boolean;
@@ -415,6 +417,8 @@ export interface ResponseJoinRoom {
   banned?: boolean;
   suspended?: boolean;
   noAdmin?: boolean;
+  /** The media server accepts screen-share audio (`mediaTag: "screen-audio"`). */
+  supportsScreenAudio?: boolean;
 }
 
 export interface AllMembersData {

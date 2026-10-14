@@ -119,6 +119,8 @@ export interface UpdateRoomParametersClientParameters {
   updateRecordingMultiFormatsSupport: (support: boolean) => void;
   updateRecordingVideoOptions: (options: string) => void;
   updateRecordingAudioOptions: (options: string) => void;
+  /** Records whether the media server accepts screen-share audio (join response `supportsScreenAudio`). */
+  updateSupportsScreenAudio?: (supported: boolean) => void;
 }
 
 export type UpdateRoomParametersClientOptions = {
@@ -299,6 +301,7 @@ export const updateRoomParametersClient = ({ parameters, simulcastOff = paramete
       updateRecordingVideoOptions,
       updateRecordingAudioOptions,
       updateMainHeightWidth,
+      updateSupportsScreenAudio,
     } = parameters;
 
     if (data.rtpCapabilities == null) {
@@ -335,6 +338,7 @@ export const updateRoomParametersClient = ({ parameters, simulcastOff = paramete
     updateRecordingPreferredOrientation(data.recordingParams.recordingPreferredOrientation);
     updateRecordingSupportForOtherOrientation(data.recordingParams.recordingSupportForOtherOrientation);
     updateRecordingMultiFormatsSupport(data.recordingParams.recordingMultiFormatsSupport);
+    updateSupportsScreenAudio?.(data.supportsScreenAudio === true);
 
     // Update other meeting room settings
     updateItemPageLimit(data.meetingRoomParams.itemPageLimit);

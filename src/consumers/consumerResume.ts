@@ -1,6 +1,8 @@
 import MiniAudioPlayer from '../methods/utils/MiniAudioPlayer/MiniAudioPlayer.vue';
 import MiniAudio from '../components/displayComponents/MiniAudio.vue';
 import TranslationAudioPlayer from '../methods/utils/TranslationAudioPlayer/TranslationAudioPlayer.vue';
+import ScreenAudioPlayer from '../methods/utils/ScreenAudioPlayer/ScreenAudioPlayer.vue';
+import { isScreenAudioProducer } from 'mediasfu-shared';
 import type { RenderableComponent } from '../types/renderable-component';
 import type { PrepopulateUserMediaType, PrepopulateUserMediaParameters } from './prepopulateUserMedia';
 import type { Participant, Stream, EventType } from 'mediasfu-shared';
@@ -206,6 +208,47 @@ export const consumerResume: ConsumerResumeType = async ({
         parameters.activeTranslationProducerIds?.has(remoteProducerId) === true ||
         consumerAppData.type === 'translation' ||
         consumerAppData.isTranslation === true;
+
+      // Screen-share audio: play it, but never as the sharer's voice (no participant card, no speaking or audio-level
+      // state, no audStreamNames).
+      if (
+        !isTranslationAudio &&
+        isScreenAudioProducer({
+          producerId: remoteProducerId,
+          participants,
+          appData: consumer.appData as Record<string, unknown>,
+        })
+      ) {
+        const screenAudioStream = new MediaStream([track]);
+        const ownerName =
+          participants.find((participant) => participant.ScreenAudioID === remoteProducerId)?.name ||
+          participants.find((participant) => participant.ScreenOn && participant.ScreenID)?.name ||
+          '';
+        const screenAudioComponent: RenderableComponent = {
+          component: ScreenAudioPlayer,
+          props: {
+            stream: screenAudioStream,
+            remoteProducerId,
+            consumer,
+            ownerName,
+            miniAudioComponent: MiniAudioComponentToUse,
+          },
+          key: `screen-audio-${remoteProducerId}`,
+        };
+        audioOnlyStreams = [
+          ...audioOnlyStreams.filter(
+            (item) => (item.props as { remoteProducerId?: string } | undefined)?.remoteProducerId !== remoteProducerId,
+          ),
+          screenAudioComponent,
+        ];
+        updateAudioOnlyStreams(audioOnlyStreams);
+        allAudioStreams = [
+          ...allAudioStreams.filter((item) => item.producerId !== remoteProducerId),
+          { producerId: remoteProducerId, stream: screenAudioStream },
+        ];
+        updateAllAudioStreams(allAudioStreams);
+        return;
+      }
       const firstAudioParticipant = participantByAudio[0];
       let participantName = firstAudioParticipant?.name ?? '';
 
