@@ -20,7 +20,7 @@
 
       <div :style="avatarWrapperStyle">
         <ModernMiniCard
-          :initials="name"
+          :initials="participant?.displayName || name"
           :image-source="imageSource"
           :rounded-image="resolvedMiniCardProps.roundedImage"
           :font-size="resolvedMiniCardProps.fontSize"
@@ -50,7 +50,7 @@
         :style="speakingPulseStyle"
       />
       <span :style="nameStyle">
-        {{ name }}
+        {{ participant?.displayName || name }}
       </span>
       <div
         v-bind="waveformContainerRestAttrs"

@@ -6,6 +6,7 @@ import type {
   JoinMediaSFURoomOptions,
   JoinRoomOnMediaSFUType,
 } from 'mediasfu-shared'
+import { waitForRoomAdmission, WAITING_ROOM_DECLINED_MESSAGE } from './waitForRoomAdmission'
 
 /**
  * Shared utility that wraps MediaSFU room API requests for both create and join flows.
@@ -194,7 +195,22 @@ export const joinRoomOnMediaSFU: JoinRoomOnMediaSFUType = async ({
       throw new Error(`HTTP error! Status: ${response.status}`)
     }
 
-    const data: CreateJoinRoomResponse = await response.json()
+    let data = (await response.json()) as CreateJoinRoomResponse & { waiting?: boolean; userName?: string }
+    // wait-room-api-v1: the room has a waiting room; wait here until the host decides, then continue the normal join.
+    if (data?.waiting === true && data?.secret) {
+      const admission = await waitForRoomAdmission({
+        roomName: data.roomName || payload.meetingID,
+        userName: data.userName || payload.userName,
+        secret: data.secret,
+        apiUserName,
+        apiKey,
+        endpoint: finalLink,
+      })
+      if (admission.status !== 'admitted' || !admission.data) {
+        return { data: { error: admission.error || WAITING_ROOM_DECLINED_MESSAGE }, success: false }
+      }
+      data = { ...data, ...admission.data, waiting: false, message: 'Room joined successfully', success: true }
+    }
     return { data, success: true }
   } catch (error) {
     const reason = (error as Error).message ?? 'unknown error'

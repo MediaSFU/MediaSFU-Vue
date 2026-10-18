@@ -131,8 +131,8 @@
       >
         {{
           participant.islevel === '2'
-            ? `${participant.name} (host)`
-            : participant.name
+            ? `${participant.displayName || participant.name} (host)`
+            : participant.displayName || participant.name
         }}
       </p>
     </div>

@@ -203,7 +203,7 @@ export async function addVideosGrid({
           ? {
               component: customMiniCard,
               props: {
-                initials: (participant as Participant).name,
+                initials: (participant as Participant).displayName?.trim() || (participant as Participant).name,
                 fontSize: 20,
                 customStyle: {
                   backgroundColor: 'transparent',
@@ -215,7 +215,7 @@ export async function addVideosGrid({
           : {
               component: MiniCardComponentOverride,
               props: {
-                initials: (participant as Participant).name,
+                initials: (participant as Participant).displayName?.trim() || (participant as Participant).name,
                 fontSize: 20,
                 customStyle: {
                   backgroundColor: 'transparent',
@@ -442,7 +442,7 @@ export async function addVideosGrid({
             ? {
                 component: customMiniCard,
                 props: {
-                  initials: (participant as Participant).name,
+                  initials: (participant as Participant).displayName?.trim() || (participant as Participant).name,
                   fontSize: 20,
                   customStyle: {
                     backgroundColor: 'transparent',
@@ -454,7 +454,7 @@ export async function addVideosGrid({
             : {
                 component: MiniCardComponentOverride,
                 props: {
-                  initials: (participant as Participant).name,
+                  initials: (participant as Participant).displayName?.trim() || (participant as Participant).name,
                   fontSize: 20,
                   customStyle: {
                     backgroundColor: 'transparent',

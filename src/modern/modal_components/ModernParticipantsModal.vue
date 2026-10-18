@@ -271,7 +271,8 @@ const visibleParticipants = computed<Participant[]>(() => {
   }
 
   return allParticipants.value.filter((participant) =>
-    participant.name?.toLowerCase().includes(trimmedQuery),
+    participant.name?.toLowerCase().includes(trimmedQuery) ||
+    participant.displayName?.toLowerCase().includes(trimmedQuery),
   );
 });
 
@@ -603,7 +604,7 @@ const renderEmbeddedParticipantRow = (participant: Participant) => {
           fontSize: '0.84rem',
           flexShrink: 0,
         } satisfies CSSProperties,
-      }, getParticipantInitials(participant.name)),
+      }, getParticipantInitials(participant.displayName || participant.name)),
       h('div', {
         style: {
           minWidth: 0,
@@ -626,7 +627,7 @@ const renderEmbeddedParticipantRow = (participant: Participant) => {
               fontSize: '0.92rem',
               overflowWrap: 'anywhere',
             } satisfies CSSProperties,
-          }, isHostParticipant(participant) ? `${participant.name} (host)` : participant.name),
+          }, isHostParticipant(participant) ? `${participant.displayName || participant.name} (host)` : (participant.displayName || participant.name)),
           isHostParticipant(participant)
             ? h(FontAwesomeIcon, {
                 icon: faCrown,

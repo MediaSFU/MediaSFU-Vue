@@ -115,7 +115,7 @@
     >
       <div :style="nameColumnStyle">
         <span :style="{ ...nameTextStyle, color: textColor }">
-          {{ participant?.name }}
+          {{ participant?.displayName || participant?.name }}
         </span>
       </div>
       <div

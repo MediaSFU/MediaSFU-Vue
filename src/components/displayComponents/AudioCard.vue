@@ -140,7 +140,7 @@
           :class="nameTextClassNames"
           :style="nameTextMergedStyle"
         >
-          {{ name }}
+          {{ participant?.displayName || name }}
         </p>
       </div>
       <div

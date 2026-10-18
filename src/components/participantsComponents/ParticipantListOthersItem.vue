@@ -132,15 +132,15 @@ const props = defineProps<ParticipantListOthersItemProps>();
 const displayName = computed(() => {
   if (props.participant.islevel === '2') {
     return props.participant.name === props.member
-      ? `${props.participant.name} (you)`
-      : `${props.participant.name} (host)`;
+      ? `${props.participant.displayName || props.participant.name} (you)`
+      : `${props.participant.displayName || props.participant.name} (host)`;
   } else {
     if (props.participant.name === props.member) {
-      return `${props.participant.name} (you)`;
+      return `${props.participant.displayName || props.participant.name} (you)`;
     }
     return props.coHost === props.participant.name
-      ? `${props.participant.name} (co-host)`
-      : props.participant.name;
+      ? `${props.participant.displayName || props.participant.name} (co-host)`
+      : props.participant.displayName || props.participant.name;
   }
 });
 

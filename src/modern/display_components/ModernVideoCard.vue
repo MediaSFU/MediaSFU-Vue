@@ -37,7 +37,7 @@
         :style="speakingPulseStyle"
       />
       <span :style="nameStyle">
-        {{ name }}
+        {{ participant?.displayName || name }}
       </span>
       <div
         v-bind="waveformContainerRestAttrs"
