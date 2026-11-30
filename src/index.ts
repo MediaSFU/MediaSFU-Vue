@@ -59,6 +59,27 @@ export type {
   MediaConnectionRejectionReason,
   MediaSocketConnectErrorDetails,
 } from 'mediasfu-shared';
+// Participant rejoin: "You joined from another tab or device." + credential reuse after a reload (mediasfu-shared).
+export {
+  sessionReplaced,
+  wasSessionReplaced,
+  clearSessionReplaced,
+  SESSION_REPLACED_MESSAGE,
+  SESSION_REPLACED_EVENT,
+  rememberRejoinCredential,
+  readRejoinCredential,
+  readRejoinCredentialAsync,
+  forgetRejoinCredential,
+  setRejoinCredentialStorage,
+  createMemoryRejoinCredentialStorage,
+} from 'mediasfu-shared';
+export type {
+  SessionReplacedData,
+  SessionReplacedOptions,
+  SessionReplacedType,
+  StoredRejoinCredential,
+  RejoinCredentialStorage,
+} from 'mediasfu-shared';
 export { default as ScreenAudioPlayer } from './methods/utils/ScreenAudioPlayer/ScreenAudioPlayer.vue';
 export type { ScreenAudioPlayerProps } from './methods/utils/ScreenAudioPlayer/ScreenAudioPlayer.vue';
 

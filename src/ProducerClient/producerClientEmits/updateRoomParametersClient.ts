@@ -1,4 +1,4 @@
-import { applyCameraEncodingPolicy, cameraSimulcastOff } from './roomVideoPolicy';
+import { applyCameraEncodingPolicy, cameraSimulcastOff, cameraBitrateFactor, scaleCameraBitrates } from './roomVideoPolicy';
 import {
   QnHDCons,
   sdCons,
@@ -397,64 +397,18 @@ export const updateRoomParametersClient = ({ parameters, simulcastOff = paramete
 
     if (targetResolution == "hd") {
       frameRateValue = hdFrameRate;
-      vParamsValue.encodings.forEach((encoding: Partial<VParamsType["encodings"][0]>) => {
-        if (encoding.maxBitrate) {
-          encoding.maxBitrate *= 4;
-        }
-      });
-
-      hParamsValue.encodings.forEach((encoding: Partial<HParamsType["encodings"][0]>) => {
-        if (encoding.maxBitrate) {
-          encoding.maxBitrate *= 4;
-        }
-      });
     } else if (targetResolution == "QnHD") {
       frameRateValue = QnHDFrameRate;
-      vParamsValue.encodings.forEach((encoding: Partial<VParamsType["encodings"][0]>) => {
-        if (encoding.maxBitrate) {
-          encoding.maxBitrate *= 0.25;
-        }
-      });
-
-      hParamsValue.encodings.forEach((encoding: Partial<HParamsType["encodings"][0]>) => {
-        if (encoding.maxBitrate) {
-          encoding.maxBitrate *= 0.25;
-        }
-      });
-
-      if (hParamsValue.codecOptions && hParamsValue.codecOptions.videoGoogleStartBitrate) {
-        hParamsValue.codecOptions.videoGoogleStartBitrate *= 0.25;
-      }
-      if (vParamsValue.codecOptions && vParamsValue.codecOptions.videoGoogleStartBitrate) {
-        vParamsValue.codecOptions.videoGoogleStartBitrate *= 0.25;
-      }
-    } else if (targetResolution == 'fhd') {
+    } else if (targetResolution == "fhd") {
       frameRateValue = fhdFrameRate;
-      vParamsValue.encodings.forEach((encoding: Partial<VParamsType["encodings"][0]>) => {
-        if (encoding.maxBitrate) {
-          encoding.maxBitrate *= 8;
-        }
-      });
-
-      hParamsValue.encodings.forEach((encoding: Partial<HParamsType["encodings"][0]>) => {
-        if (encoding.maxBitrate) {
-          encoding.maxBitrate *= 8;
-        }
-      });
     } else if (targetResolution == 'qhd') {
       frameRateValue = qhdFrameRate;
-      vParamsValue.encodings.forEach((encoding: Partial<VParamsType["encodings"][0]>) => {
-        if (encoding.maxBitrate) {
-          encoding.maxBitrate *= 16;
-        }
-      });
-
-      hParamsValue.encodings.forEach((encoding: Partial<HParamsType["encodings"][0]>) => {
-        if (encoding.maxBitrate) {
-          encoding.maxBitrate *= 16;
-        }
-      });
     }
+
+    // Camera bitrate per tier, set by MediaSFU.
+    const bitrateFactor = cameraBitrateFactor(targetResolution);
+    scaleCameraBitrates(vParamsValue, bitrateFactor);
+    scaleCameraBitrates(hParamsValue, bitrateFactor);
 
     const singleCameraEncoding = cameraSimulcastOff(data.meetingRoomParams.type, data.capacity, {
       simulcastOff, roomCapacity,

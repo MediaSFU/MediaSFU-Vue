@@ -41,6 +41,8 @@ import {
   compositeVirtualBackgroundFrame,
   DEFAULT_BACKGROUND_BLUR_PIXELS,
   isVirtualBackgroundBlur,
+  syncVirtualBackgroundCanvasSize,
+  updateSegmentationModelForFrame,
   VIRTUAL_BACKGROUND_BLUR,
   startVirtualBackgroundFrameLoop,
 } from 'mediasfu-shared';
@@ -511,8 +513,7 @@ const selfieSegmentationPreview = async (doSegmentation: boolean) => {
   }
 
   const mediaCanvas = mainCanvas;
-  mediaCanvas.width = refVideo.videoWidth;
-  mediaCanvas.height = refVideo.videoHeight;
+  syncVirtualBackgroundCanvasSize(mediaCanvas, refVideo);
   const ctx = mediaCanvas.getContext('2d');
   let repeatMode: 'repeat' | 'repeat-x' | 'repeat-y' | 'no-repeat' = 'no-repeat';
   let firstFrameResolved = !doSegmentation;
@@ -533,6 +534,10 @@ const selfieSegmentationPreview = async (doSegmentation: boolean) => {
     image: HTMLCanvasElement | HTMLVideoElement | HTMLImageElement | ImageBitmap;
   }) => {
     try {
+      // Size from each delivered frame: upright phones send portrait frames
+      // while track settings still say landscape, and rotation changes it.
+      syncVirtualBackgroundCanvasSize(mediaCanvas, results.image, refVideo);
+      updateSegmentationModelForFrame(selfieSegmentation.value, mediaCanvas.width, mediaCanvas.height);
       if (
         pauseSegmentation.value ||
         !ctx ||
@@ -666,10 +671,7 @@ const selfieSegmentationPreview = async (doSegmentation: boolean) => {
       void refVideo.play().catch(() => undefined);
     }
 
-    refVideo.width = segmentVideo.value?.getVideoTracks()[0]?.getSettings().width || 0;
-    refVideo.height = segmentVideo.value?.getVideoTracks()[0]?.getSettings().height || 0;
-    mediaCanvas.width = refVideo.width;
-    mediaCanvas.height = refVideo.height;
+    syncVirtualBackgroundCanvasSize(mediaCanvas, refVideo);
 
     try {
       if (doSegmentation) {
@@ -712,10 +714,7 @@ const selfieSegmentationPreview = async (doSegmentation: boolean) => {
       }
     }
 
-    refVideo.width = segmentVideo.value?.getVideoTracks()[0]?.getSettings().width || 0;
-    refVideo.height = segmentVideo.value?.getVideoTracks()[0]?.getSettings().height || 0;
-    mediaCanvas.width = refVideo.width;
-    mediaCanvas.height = refVideo.height;
+    syncVirtualBackgroundCanvasSize(mediaCanvas, refVideo);
 
     try {
       if (doSegmentation) {

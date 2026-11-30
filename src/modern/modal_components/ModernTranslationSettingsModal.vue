@@ -90,42 +90,67 @@
               </div>
 
               <div class="ms-modern-translation__field-grid">
-                <label class="ms-modern-translation__field">
-                  <span>Spoken Language</span>
-                  <select
-                    class="ms-modern-translation__select"
-                    :value="localSpokenLanguage"
-                    :disabled="!canChangeSpokenLanguage || isSaving"
-                    @change="handleSpokenLanguageChange"
-                  >
-                    <option
-                      v-for="language in spokenLanguageOptions"
-                      :key="language.code"
-                      :value="language.code"
+                <div class="ms-modern-translation__field">
+                  <label class="ms-modern-translation__field">
+                    <span>Spoken Language</span>
+                    <select
+                      class="ms-modern-translation__select"
+                      :value="localSpokenLanguage"
+                      :disabled="!canChangeSpokenLanguage || isSaving"
+                      @change="handleSpokenLanguageChange"
                     >
-                      {{ language.name }}
-                    </option>
-                  </select>
-                </label>
+                      <option
+                        v-for="language in speakerLanguageOptions"
+                        :key="language.code"
+                        :value="language.code"
+                      >
+                        {{ language.name }}
+                      </option>
+                    </select>
+                  </label>
+                  <small
+                    v-if="autoDetectOffered"
+                    class="ms-modern-translation__field-hint"
+                  >
+                    {{ autoDetectHint }}
+                  </small>
+                </div>
 
-                <label class="ms-modern-translation__field">
-                  <span>Output Language (Everyone Hears)</span>
-                  <select
-                    class="ms-modern-translation__select"
-                    :value="localDefaultOutputLanguage ?? ''"
-                    :disabled="!localSpokenEnabled || !canChangeSpokenLanguage || isSaving"
-                    @change="handleDefaultOutputLanguageChange"
-                  >
-                    <option value="">No translation (speak in my original language)</option>
-                    <option
-                      v-for="language in outputLanguageOptions"
-                      :key="`output-${language.code}`"
-                      :value="language.code"
+                <div class="ms-modern-translation__field">
+                  <label class="ms-modern-translation__field">
+                    <span>Output Language (Everyone Hears)</span>
+                    <select
+                      class="ms-modern-translation__select"
+                      :value="localDefaultOutputLanguage ?? ''"
+                      :disabled="!localSpokenEnabled || !canChangeSpokenLanguage || isSaving"
+                      @change="handleDefaultOutputLanguageChange"
                     >
-                      {{ language.name }}
-                    </option>
-                  </select>
-                </label>
+                      <option value="">No translation (speak in my original language)</option>
+                      <optgroup
+                        v-for="group in outputLanguageGroups.visible"
+                        :key="`output-${group.key}`"
+                        :label="group.label"
+                      >
+                        <option
+                          v-for="language in group.languages"
+                          :key="`output-${language.code}`"
+                          :value="language.code"
+                        >
+                          {{ language.name }}
+                        </option>
+                      </optgroup>
+                    </select>
+                  </label>
+                  <button
+                    v-if="outputLanguageGroups.canToggle"
+                    type="button"
+                    class="ms-modern-translation__more-toggle"
+                    :disabled="!localSpokenEnabled || !canChangeSpokenLanguage || isSaving"
+                    @click="showMoreOutputLanguages = !showMoreOutputLanguages"
+                  >
+                    {{ showMoreOutputLanguages ? 'Show fewer languages' : 'Show more languages' }}
+                  </button>
+                </div>
               </div>
 
               <p
@@ -382,15 +407,30 @@
                     @change="handleDefaultListenLanguageChange"
                   >
                     <option value="">Original audio only</option>
-                    <option
-                      v-for="language in listenLanguageOptions"
-                      :key="`listen-${language.code}`"
-                      :value="language.code"
+                    <optgroup
+                      v-for="group in listenLanguageGroups.visible"
+                      :key="`listen-${group.key}`"
+                      :label="group.label"
                     >
-                      {{ language.name }}
-                    </option>
+                      <option
+                        v-for="language in group.languages"
+                        :key="`listen-${language.code}`"
+                        :value="language.code"
+                      >
+                        {{ language.name }}
+                      </option>
+                    </optgroup>
                   </select>
                 </label>
+                <button
+                  v-if="listenLanguageGroups.canToggle"
+                  type="button"
+                  class="ms-modern-translation__more-toggle"
+                  :disabled="!canChangeListenLanguage || isSaving"
+                  @click="showMoreListenLanguages = !showMoreListenLanguages"
+                >
+                  {{ showMoreListenLanguages ? 'Show fewer languages' : 'Show more languages' }}
+                </button>
               </div>
 
               <div v-else class="ms-modern-translation__stack">
@@ -428,14 +468,29 @@
                       @change="handleSpeakerPreferenceChange(participant.id, $event)"
                     >
                       <option value="original">Original audio</option>
-                      <option
-                        v-for="language in getSpeakerLanguageOptions(participant.id)"
-                        :key="`${participant.id}-${language.code}`"
-                        :value="language.code"
+                      <optgroup
+                        v-for="group in getSpeakerLanguageGroups(participant.id).visible"
+                        :key="`${participant.id}-${group.key}`"
+                        :label="group.label"
                       >
-                        {{ language.name }}
-                      </option>
+                        <option
+                          v-for="language in group.languages"
+                          :key="`${participant.id}-${language.code}`"
+                          :value="language.code"
+                        >
+                          {{ language.name }}
+                        </option>
+                      </optgroup>
                     </select>
+                    <button
+                      v-if="getSpeakerLanguageGroups(participant.id).canToggle"
+                      type="button"
+                      class="ms-modern-translation__more-toggle"
+                      :disabled="!canChangeListenLanguage || isSaving"
+                      @click="toggleSpeakerLanguageRow(participant.id)"
+                    >
+                      {{ isSpeakerLanguageRowExpanded(participant.id) ? 'Show fewer languages' : 'Show more languages' }}
+                    </button>
                   </div>
                 </div>
               </div>
@@ -520,10 +575,15 @@ import type {
 } from '../../components/translationComponents/TranslationSettingsModal.vue';
 import type { TranslationRoomConfig } from '../../services/translationReceiveMethods';
 import {
+  AUTO_DETECT_LANGUAGES,
   SUPPORTED_LANGUAGE_CODES,
   TTS_PROVIDERS,
   fetchVoicesViaSocket,
+  filterSpeakerLanguages,
   getLanguageName,
+  groupListenerLanguages,
+  type LanguageCapabilityStack,
+  type ListenerGroup,
   type TTSProvider,
   type VoiceGender,
   type VoiceOption,
@@ -540,6 +600,20 @@ interface TranslationChannelAvailability {
 interface LanguageOption {
   code: string;
   name: string;
+}
+
+/** A labelled <optgroup> of languages; collapsed groups sit behind a "Show more languages" toggle. */
+interface LanguageOptionGroup {
+  key: ListenerGroup | 'current';
+  label: string;
+  languages: LanguageOption[];
+  collapsed: boolean;
+}
+
+interface LanguageOptionGroupView {
+  visible: LanguageOptionGroup[];
+  /** True when a collapsed group exists and the current selection does not force it open. */
+  canToggle: boolean;
 }
 
 type VoiceSelectionMode = 'basic' | 'advanced' | 'clone';
@@ -576,7 +650,10 @@ const shouldRender = computed(() => isEmbedded.value || props.isTranslationSetti
 const panelBackground = computed(() => props.backgroundColor ?? panelGradientBackground);
 const activeTab = ref<TranslationTab>('speaking');
 
-const allLanguages: LanguageOption[] = SUPPORTED_LANGUAGE_CODES.map((code) => ({
+// Full SDK language list; the pickers below group and filter it by measured quality.
+const sdkLanguageCodes: string[] = SUPPORTED_LANGUAGE_CODES.filter((code) => code !== 'auto');
+
+const allLanguages: LanguageOption[] = sdkLanguageCodes.map((code) => ({
   code,
   name: getLanguageName(code),
 }));
@@ -597,6 +674,9 @@ const availableVoices = ref<{ male: VoiceOption[]; female: VoiceOption[] } | nul
 const voicesLoading = ref(false);
 const voicesFetchedForKey = ref<string | null>(null);
 const selectedVoiceClone = ref<TranslationVoiceConfig['voiceClone'] | null>(null);
+const showMoreOutputLanguages = ref(false);
+const showMoreListenLanguages = ref(false);
+const expandedSpeakerLanguageRows = ref<Set<string>>(new Set());
 
 const voiceGenderOptions: Array<{ value: VoiceGender; label: string; caption: string }> = [
   { value: 'female', label: 'Female', caption: 'Softer default tone' },
@@ -727,7 +807,7 @@ const buildFilteredLanguages = (
   const allowed = new Set((allowedEntries ?? []).map((entry) => entry.code));
   const blocked = new Set(blockedEntries ?? []);
 
-  let codes = [...SUPPORTED_LANGUAGE_CODES];
+  let codes = [...sdkLanguageCodes];
 
   if (mode === 'allowlist' && allowed.size > 0) {
     codes = codes.filter((code) => allowed.has(code));
@@ -756,23 +836,108 @@ const listenLanguageOptions = computed(() =>
   )
 );
 
-const outputLanguageOptions = computed(() => {
-  const options = listenLanguageOptions.value.filter((language) => language.code !== localSpokenLanguage.value);
-  if (
-    localDefaultOutputLanguage.value
-    && !options.some((language) => language.code === localDefaultOutputLanguage.value)
-  ) {
-    return [
-      {
-        code: localDefaultOutputLanguage.value,
-        name: getLanguageName(localDefaultOutputLanguage.value),
-      },
-      ...options,
-    ];
+// Rate languages for the room's provider stack ('system' unless the app or room says otherwise).
+const capabilityStack = computed<LanguageCapabilityStack>(() =>
+  props.languageCapabilityStack
+  || currentParams.value.languageCapabilityStack
+  || currentParams.value.translationConfig?.languageCapabilityStack
+  || 'system'
+);
+
+/** Groups listener languages by what the listener gets (voice, captions) for the room's provider stack. */
+const buildListenerGroups = (
+  languages: LanguageOption[],
+  stack: LanguageCapabilityStack,
+): LanguageOptionGroup[] =>
+  groupListenerLanguages(languages, stack).map((group) => ({
+    key: group.group,
+    label: group.note ? `${group.label} · ${group.note}` : group.label,
+    languages: group.languages,
+    collapsed: group.group === 'captions-preview',
+  }));
+
+/**
+ * Groups to render in a picker. Collapsed groups open when expanded or when they hold the current selection;
+ * a current selection the rating no longer lists stays selectable so the native select shows it.
+ */
+const resolveLanguageGroupView = (
+  groups: LanguageOptionGroup[],
+  currentValue: string | null | undefined,
+  expanded: boolean,
+): LanguageOptionGroupView => {
+  const holdsSelection = (group: LanguageOptionGroup) =>
+    !!currentValue && group.languages.some((language) => language.code === currentValue);
+  const selectionCollapsed = groups.some((group) => group.collapsed && holdsSelection(group));
+  const visible = groups.filter((group) => !group.collapsed || expanded || selectionCollapsed);
+
+  if (currentValue && !groups.some(holdsSelection)) {
+    visible.unshift({
+      key: 'current',
+      label: 'Current selection',
+      languages: [{ code: currentValue, name: getLanguageName(currentValue) }],
+      collapsed: false,
+    });
+  }
+
+  return {
+    visible,
+    canToggle: groups.some((group) => group.collapsed) && !selectionCollapsed,
+  };
+};
+
+const autoDetectHint = `Reliable for ${AUTO_DETECT_LANGUAGES.length} languages, including ${AUTO_DETECT_LANGUAGES
+  .slice(0, 4)
+  .map((code) => getLanguageName(code))
+  .join(', ')}. For other languages, choose yours for accurate translation.`;
+
+const autoDetectOffered = computed(
+  () => currentParams.value.translationConfig?.autoDetectSpokenLanguage === true || localSpokenLanguage.value === 'auto'
+);
+
+// Speaker list: languages that transcribe well; basic support is listed as beta.
+// Falls back to the room's list if the rating would leave nothing to pick.
+const speakerLanguageOptions = computed<LanguageOption[]>(() => {
+  const roomLanguages = spokenLanguageOptions.value;
+  const listed = filterSpeakerLanguages(roomLanguages, capabilityStack.value);
+  const options: LanguageOption[] = listed.length > 0 || roomLanguages.length === 0
+    ? listed.map((language) => ({
+        code: language.code,
+        name: language.beta ? `${language.name} (beta)` : language.name,
+      }))
+    : [...roomLanguages];
+
+  const current = localSpokenLanguage.value;
+  if (current && current !== 'auto' && !options.some((language) => language.code === current)) {
+    options.unshift({ code: current, name: getLanguageName(current) });
+  }
+
+  if (autoDetectOffered.value) {
+    options.unshift({ code: 'auto', name: getLanguageName('auto') });
   }
 
   return options;
 });
+
+// The translated output (what everyone hears) follows the listener grouping, minus the spoken language.
+const outputLanguageGroups = computed(() =>
+  resolveLanguageGroupView(
+    buildListenerGroups(
+      listenLanguageOptions.value.filter((language) => language.code !== localSpokenLanguage.value),
+      capabilityStack.value,
+    ),
+    localDefaultOutputLanguage.value,
+    showMoreOutputLanguages.value,
+  )
+);
+
+// Listener list: natural voice / captions + basic voice / captions only, preview behind "Show more languages".
+const listenLanguageGroups = computed(() =>
+  resolveLanguageGroupView(
+    buildListenerGroups(listenLanguageOptions.value, capabilityStack.value),
+    localDefaultListenLanguage.value,
+    showMoreListenLanguages.value,
+  )
+);
 
 const otherParticipants = computed(() =>
   currentParams.value.participants.filter((participant) => participant.name !== currentParams.value.member)
@@ -1041,7 +1206,7 @@ watch(
     voicesFetchedForKey.value = requestKey;
 
     try {
-      const response = await fetchVoicesViaSocket(socket, provider, outputLanguage);
+      const response = await fetchVoicesViaSocket(socket, provider, outputLanguage, currentParams.value.roomName);
       if (voicesFetchedForKey.value !== requestKey) {
         return;
       }
@@ -1130,6 +1295,35 @@ const getSpeakerLanguageOptions = (speakerId: string | undefined): LanguageOptio
     .filter((code) => allowedCodes.has(code));
 
   return listenLanguageOptions.value.filter((language) => mergedCodes.includes(language.code));
+};
+
+const isSpeakerLanguageRowExpanded = (speakerId: string | undefined) =>
+  !!speakerId && expandedSpeakerLanguageRows.value.has(speakerId);
+
+const toggleSpeakerLanguageRow = (speakerId: string | undefined) => {
+  if (!speakerId) {
+    return;
+  }
+
+  const next = new Set(expandedSpeakerLanguageRows.value);
+  if (next.has(speakerId)) {
+    next.delete(speakerId);
+  } else {
+    next.add(speakerId);
+  }
+  expandedSpeakerLanguageRows.value = next;
+};
+
+const getSpeakerLanguageGroups = (speakerId: string | undefined): LanguageOptionGroupView => {
+  if (!speakerId) {
+    return { visible: [], canToggle: false };
+  }
+
+  return resolveLanguageGroupView(
+    buildListenerGroups(getSpeakerLanguageOptions(speakerId), capabilityStack.value),
+    localListenPreferences.value.get(speakerId) ?? null,
+    isSpeakerLanguageRowExpanded(speakerId),
+  );
 };
 
 const speakerHasChannels = (speakerId: string | undefined) => getSpeakerLanguageOptions(speakerId).length > 0;
@@ -1640,6 +1834,28 @@ const handleApply = async () => {
   font-size: 0.86rem;
   font-weight: 700;
   color: var(--ms-modern-text-primary);
+}
+
+.ms-modern-translation__field-hint {
+  color: var(--ms-modern-text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.ms-modern-translation__more-toggle {
+  justify-self: start;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ms-modern-brand-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ms-modern-translation__more-toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .ms-modern-translation__select,

@@ -895,6 +895,7 @@ import { useUIOverrides } from '../../composables/useUIOverrides';
 import type { MediasfuUICustomOverrides } from '../../types/ui-overrides';
 // Import methods (from shared folder)
 import { launchMenuModal } from 'mediasfu-shared';
+import { sessionReplaced, type SessionReplacedData } from 'mediasfu-shared';
 import { startRecording } from 'mediasfu-shared';
 import { confirmRecording } from 'mediasfu-shared';
 import { launchWaiting } from 'mediasfu-shared';
@@ -7042,6 +7043,12 @@ async function connect_Socket(
 
   if (socketDefault.id) {
     if (!skipSockets) {
+      // participant-rejoin-v1: another tab or device of this participant took over. Explain it and offer
+      // "Use this one" (reloads the page); never rejoin on our own. The disconnect that follows stays quiet.
+      socketDefault.on('session-replaced', async (data: SessionReplacedData) => {
+        await sessionReplaced({ data, showAlert });
+      });
+
       socketDefault.on('disconnect', async () => {
         await disconnect({
           showAlert,

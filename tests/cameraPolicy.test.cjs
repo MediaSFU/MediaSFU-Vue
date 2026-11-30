@@ -97,4 +97,24 @@ assert.equal(update({ capacity: 6, roomCapacity: 2 }).updateVParams.encodings.le
 assert.equal(update({ capacity: 6, simulcastOff: true }).updateVParams.encodings.length, 1);
 assert.equal(update({ capacity: 2, simulcastOff: false }).updateVParams.encodings.length, 1);
 assert.equal(JSON.stringify(preset), original, 'Never mutate caller-owned presets');
+
+// Camera bitrate per tier (Oct 2026), set by MediaSFU: not an app option. Top layer of the 800k preset per tier; must
+// match the media server tables (DSFU2/mediasoup/incomingBitrateCap.cjs, guest column).
+const { cameraBitrateFactor } = load(dir + 'roomVideoPolicy.ts');
+const TOP = { QnHD: 100000, sd: 450000, hd: 1800000, fhd: 2400000, qhd: 8000000 };
+for (const [resolution, top] of Object.entries(TOP)) {
+  const out = update({ capacity: 6, resolution });
+  assert.equal(out.updateVParams.encodings[2].maxBitrate, top, resolution);
+  assert.equal(out.updateVParams.encodings[0].maxBitrate, Math.floor(200000 * cameraBitrateFactor(resolution)));
+  const single = update({ capacity: 2, resolution });
+  assert.equal(single.updateVParams.encodings[0].maxBitrate, top, resolution + ' single encoding');
+  // An app that still passes the removed 1.4.0 option gets the same MediaSFU table.
+  const ignored = update({ capacity: 6, resolution, videoBitrateProfile: 'rich' });
+  assert.equal(JSON.stringify(ignored.updateVParams), JSON.stringify(out.updateVParams), resolution + ' ignores videoBitrateProfile');
+}
+assert.equal(update({ capacity: 6, resolution: 'sd' }).updateVParams.codecOptions.videoGoogleStartBitrate, 180, 'SD start bitrate shrinks with the ladder');
+assert.equal(update({ capacity: 6, resolution: 'hd' }).updateVParams.codecOptions.videoGoogleStartBitrate, 320, 'start bitrate never grows');
+assert.equal(cameraBitrateFactor.length, 1, 'the factor takes no profile');
+assert.equal(cameraBitrateFactor('unknown'), cameraBitrateFactor('sd'));
+assert.equal(JSON.stringify(preset), original, 'Never mutate caller-owned presets');
 console.log('Camera policy and recording bitrate regression tests passed.');

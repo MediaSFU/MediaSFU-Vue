@@ -35,3 +35,6 @@ export const COMMON_LANGUAGE_CODES: string[] = [
   'sw', 'yo', 'ha', 'ig', 'zu', 'am', 'tw',
   'he', 'fa', 'uk', 'el', 'cs', 'ro', 'hu', 'sv', 'da', 'no', 'fi',
 ];
+
+// Measured per-language capabilities (speak / captions / voice) for language pickers.
+export * from './translationLanguageCapabilities';

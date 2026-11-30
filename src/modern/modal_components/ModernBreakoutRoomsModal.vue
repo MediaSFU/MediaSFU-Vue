@@ -209,6 +209,12 @@
       </template>
     </div>
 
+    <BreakoutTimerControls
+      :running="isStarted"
+      v-model:duration-seconds="breakoutDurationSeconds"
+      :style="{ padding: '0 16px' }"
+      @extend="handleExtendTimer"
+    />
     <div class="ms-modern-breakout-sidebar__footer">
       <button
         type="button"
@@ -504,6 +510,12 @@
             </div>
           </div>
 
+          <BreakoutTimerControls
+            :running="isStarted"
+            v-model:duration-seconds="breakoutDurationSeconds"
+            :style="{ padding: '0 16px' }"
+            @extend="handleExtendTimer"
+          />
           <div class="ms-modern-breakout-sidebar__footer">
             <button
               type="button"
@@ -588,7 +600,8 @@ import {
   type VNodeChild,
 } from 'vue';
 import type { Socket } from 'socket.io-client';
-import { handleStartBreakout, handleStopBreakout, type BreakoutParticipant, type Participant } from 'mediasfu-shared';
+import { handleStartBreakout, handleStopBreakout, extendBreakoutTimer, validateBreakoutRooms, type BreakoutParticipant, type Participant } from 'mediasfu-shared';
+import { BreakoutTimerControls } from '../../components/breakoutComponents/BreakoutTimerControls';
 import type { BreakoutRoomsModalOptions } from '../../components/breakoutComponents/BreakoutRoomsModal.vue';
 import { mergeAttrObjects } from '../display_components/styleUtils';
 
@@ -859,31 +872,24 @@ const handleRemoveParticipant = (roomIndex: number, participantName: string) => 
   markUnsaved();
 };
 
+// The server's rules and reasons (breakout-rooms-v2); an edit of running rooms may leave a room empty.
 const validateRooms = () => {
-  if (localRooms.value.length === 0) {
-    emitAlert('There must be at least one room', 'danger');
+  const result = validateBreakoutRooms({
+    rooms: localRooms.value,
+    itemPageLimit: props.parameters.itemPageLimit,
+    allowEmptyRooms: isStarted.value,
+  });
+  if (!result.ok) {
+    emitAlert(result.reason || 'Rooms validation failed', 'danger');
     return false;
   }
-
-  for (const room of localRooms.value) {
-    if (room.length === 0) {
-      emitAlert('Rooms must not be empty', 'danger');
-      return false;
-    }
-
-    const participantNames = room.map((participant) => participant.name);
-    if (participantNames.length !== new Set(participantNames).size) {
-      emitAlert('Duplicate participant names in a room', 'danger');
-      return false;
-    }
-
-    if (room.length > props.parameters.itemPageLimit) {
-      emitAlert('A room exceeds the participant limit', 'danger');
-      return false;
-    }
-  }
-
   return true;
+};
+
+// breakout-rooms-v2: optional timer length for a new start (0 = no timer) and the host's +5 min.
+const breakoutDurationSeconds = ref(0);
+const handleExtendTimer = (addSeconds: number) => {
+  extendBreakoutTimer({ socket: props.parameters.socket, roomName: props.parameters.roomName, addSeconds, showAlert: sharedBreakoutAlert });
 };
 
 const handleSave = () => {
@@ -921,6 +927,8 @@ const handleStart = () => {
     onBreakoutRoomsClose: props.onBreakoutRoomsClose,
     meetingDisplayType: props.parameters.meetingDisplayType,
     updateMeetingDisplayType: props.parameters.updateMeetingDisplayType,
+    updatePrevMeetingDisplayType: props.parameters.updatePrevMeetingDisplayType,
+    durationSeconds: breakoutDurationSeconds.value,
   });
 };
 

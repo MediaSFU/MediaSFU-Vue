@@ -30,3 +30,4 @@ __MACOSX/
 *.sln
 *.sw?
 .local-validation/
+.codex-notes/

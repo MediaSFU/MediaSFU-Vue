@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import { BreakoutCountdown } from '../breakoutComponents/BreakoutTimerControls';
 import {
   computed,
   defineComponent,
@@ -539,6 +540,9 @@ const renderPageItem = (item: number): VNode => {
         `Room ${roomNumber} `,
         h(FontAwesomeIcon, { icon: faLock, key: 'lock-icon' }),
       ];
+    } else if (memberRoom.value + 1 === roomNumber) {
+      // breakout-rooms-v2: the participant's own room shows the time left on the breakout timer.
+      displayItem = [`Room ${roomNumber} `, h(BreakoutCountdown, { key: 'breakout-countdown', style: { fontSize: '0.85em' } })];
     } else {
       displayItem = `Room ${roomNumber}`;
     }

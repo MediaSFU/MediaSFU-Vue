@@ -119,7 +119,8 @@ import {
 import RoomList from './RoomList.vue';
 import EditRoomModal from './EditRoomModal.vue';
 import type { Socket } from 'socket.io-client';
-import { handleStartBreakout } from 'mediasfu-shared';
+import { handleStartBreakout, extendBreakoutTimer, validateBreakoutRooms } from 'mediasfu-shared';
+import { BreakoutTimerControls } from './BreakoutTimerControls';
 import { handleStopBreakout } from 'mediasfu-shared';
 import type { Participant, BreakoutParticipant } from 'mediasfu-shared';
 
@@ -176,6 +177,8 @@ export interface BreakoutRoomsModalParameters {
   updateCanStartBreakout: (canStart: boolean) => void;
   updateBreakoutRooms: (rooms: BreakoutParticipant[][]) => void;
   updateMeetingDisplayType: (displayType: string) => void;
+  /** Keeps the display type to restore when breakouts end (breakout-rooms-v2). */
+  updatePrevMeetingDisplayType?: (displayType: string) => void;
   getUpdatedAllParams: () => BreakoutRoomsModalParameters;
   [key: string]: unknown;
 }
@@ -398,33 +401,24 @@ const checkCanStartBreakout = () => {
   }
 };
 
-// Validate rooms
+// Validate rooms with the server's rules and reasons (breakout-rooms-v2); an edit of running rooms may leave a room empty.
 const validateRooms = (): boolean => {
-  if (breakoutRoomsRef.value.length === 0) {
-    showAlert.value?.({ message: 'There must be at least one room', type: 'danger' });
+  const result = validateBreakoutRooms({
+    rooms: breakoutRoomsRef.value,
+    itemPageLimit: itemPageLimit.value,
+    allowEmptyRooms: breakOutRoomStarted.value && !breakOutRoomEnded.value,
+  });
+  if (!result.ok) {
+    showAlert.value?.({ message: result.reason || 'Rooms validation failed', type: 'danger' });
     return false;
   }
-
-  for (let room of breakoutRoomsRef.value) {
-    if (room.length === 0) {
-      showAlert.value?.({ message: 'Rooms must not be empty', type: 'danger' });
-      return false;
-    }
-
-    const participantNames = room.map((p) => p.name);
-    const uniqueNames = new Set(participantNames);
-    if (participantNames.length !== uniqueNames.size) {
-      showAlert.value?.({ message: 'Duplicate participant names in a room', type: 'danger' });
-      return false;
-    }
-
-    if (room.length > itemPageLimit.value) {
-      showAlert.value?.({ message: 'A room exceeds the participant limit', type: 'danger' });
-      return false;
-    }
-  }
-
   return true;
+};
+
+// breakout-rooms-v2: optional timer length for a new start (0 = no timer) and the host's +5 min.
+const breakoutDurationSeconds = ref(0);
+const handleExtendTimer = (addSeconds: number) => {
+  extendBreakoutTimer({ socket: socket.value as Socket, roomName: roomName.value, addSeconds, showAlert: showAlert.value });
 };
 
 // Random assign
@@ -575,6 +569,8 @@ const handleStartBreakoutClick = () => {
       onBreakoutRoomsClose: props.onBreakoutRoomsClose,
       meetingDisplayType: meetingDisplayType.value,
       updateMeetingDisplayType: updateMeetingDisplayType.value,
+      updatePrevMeetingDisplayType: props.parameters.updatePrevMeetingDisplayType,
+      durationSeconds: breakoutDurationSeconds.value,
     });
   }
 };
@@ -979,6 +975,14 @@ const overlayNode = computed(() => {
     dividerNode,
     controlsNode,
     roomListNode,
+    h(BreakoutTimerControls, {
+      running: breakOutRoomStarted.value && !breakOutRoomEnded.value,
+      durationSeconds: breakoutDurationSeconds.value,
+      'onUpdate:durationSeconds': (seconds: number) => { breakoutDurationSeconds.value = seconds; },
+      onExtend: handleExtendTimer,
+      selectClass: 'form-control',
+      buttonClass: 'btn btn-secondary',
+    }),
     startButtonNode,
     stopButtonNode
   ].filter(Boolean))

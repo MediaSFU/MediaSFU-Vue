@@ -39,3 +39,32 @@ export function applyCameraEncodingPolicy<T extends { encodings: CameraEncoding[
   params.encodings = [encoding];
   return params;
 }
+
+/**
+ * Camera bitrate per room tier (Oct 2026). Factors scale the base vParams/hParams ladder (SD = 1), sized for webcam
+ * content at each tier's frame rate. MediaSFU sets these per tier; they are not an app option.
+ * Must match the media server's tables (DSFU2/mediasoup/incomingBitrateCap.cjs), which cap what a sender may use.
+ */
+const CAMERA_BITRATE_FACTORS: Record<string, number> & { sd: number } = { QnHD: 0.125, sd: 0.5625, hd: 2.25, fhd: 3, qhd: 10 };
+
+/** Factor applied to the base camera ladder for a room tier; unknown tiers scale like SD. */
+export function cameraBitrateFactor(targetResolution: string | undefined): number {
+  return CAMERA_BITRATE_FACTORS[String(targetResolution)] ?? CAMERA_BITRATE_FACTORS.sd;
+}
+
+type BitrateScalable = {
+  encodings: { maxBitrate?: number }[];
+  codecOptions?: { videoGoogleStartBitrate?: number };
+};
+
+/** Scales a fresh room preset in place. The start bitrate shrinks with the ladder (never grows). */
+export function scaleCameraBitrates<T extends BitrateScalable>(params: T, factor: number): T {
+  if (factor === 1) return params;
+  params.encodings.forEach((encoding) => {
+    if (encoding.maxBitrate) encoding.maxBitrate = Math.floor(encoding.maxBitrate * factor);
+  });
+  if (factor < 1 && params.codecOptions && params.codecOptions.videoGoogleStartBitrate) {
+    params.codecOptions.videoGoogleStartBitrate = Math.floor(params.codecOptions.videoGoogleStartBitrate * factor);
+  }
+  return params;
+}
