@@ -1,6 +1,6 @@
 {
   "name": "mediasfu-vue",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "private": false,
   "type": "module",
   "publishConfig": {
@@ -40,7 +40,7 @@
     "preview": "vite preview",
     "lint": "eslint . --ext .ts,.vue",
     "lint:fix": "eslint . --ext .ts,.vue --fix",
-    "prepack": "npm run build:lib && node tests/backgroundBlurPackage.test.cjs"
+    "prepack": "node tests/readmeSignLanguage.test.cjs && npm run build:lib && node tests/backgroundBlurPackage.test.cjs && node tests/firstRoom.test.cjs"
   },
   "keywords": [
     "mediasfu",
@@ -104,7 +104,7 @@
   "dependencies": {
     "@mediapipe/selfie_segmentation": "^0.1.1675465747",
     "bootstrap": "^5.3.8",
-    "mediasfu-shared": "^1.8.0",
+    "mediasfu-shared": "^1.9.0",
     "universal-cookie": "^8.0.1"
   },
   "devDependencies": {

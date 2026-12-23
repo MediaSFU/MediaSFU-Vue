@@ -22,11 +22,70 @@ prebuilt UI, component overrides, and fully headless custom UI.
 npm install mediasfu-vue
 ```
 
-Import the package stylesheet once:
+Load the styles once, in `src/main.ts` where you mount the app. In a new app, replace everything in `src/style.css` with
+`body { margin: 0; }`, or the template's page styles push the room to one side:
 
 ```ts
+import { createApp } from 'vue';
 import 'mediasfu-vue/dist/mediasfu-vue.css';
+import './style.css';
+import App from './App.vue';
+
+createApp(App).mount('#app');
 ```
+
+## Sign language in every conversation
+
+<a href="https://mediasfu.com/sign-language"><img align="right" width="220" src="https://mediasfu.com/images/usecases/sign-assist-signer-560.webp" alt="A woman signs hello to her camera"></a>
+
+Deaf and hearing people meet in the same room, each in their own language.
+
+- **Speech becomes signing.** A 3D avatar signs what people say, in American (ASL) or British Sign Language (BSL).
+- **Signing becomes captions and a voice (beta).** Someone signs ASL to an ordinary camera, one sign at a time for now. Everyone reads it, and can hear it, in English or over 90 other languages.
+- **One field on your server.** Your app doesn't change: the room it already shows has the avatar and the captions.
+
+```ts
+// On your server, with your account's API key: npm install mediasfu-shared
+import {
+  createRoomOnMediaSFU,
+  getSignAssistOnMediaSFU,
+  stopSignAssistOnMediaSFU,
+} from 'mediasfu-shared/methods';
+
+const account = {
+  apiUserName: process.env.MEDIASFU_API_USERNAME!,
+  apiKey: process.env.MEDIASFU_API_KEY!,
+};
+
+const created = await createRoomOnMediaSFU({
+  payload: {
+    action: 'create', userName: 'dana', duration: 60, capacity: 10, eventType: 'conference',
+    signAssist: {
+      signers: ['dana'],
+      avatar: true,
+      voice: true, // also speak what is signed
+      outputLanguage: 'es', // captions and voice from signing; English when left out
+    },
+  },
+  ...account,
+});
+
+if (!created.success || !created.data || !('roomName' in created.data)) {
+  throw new Error(JSON.stringify(created.data)); // for example SIGN_ASSIST_NOT_ENABLED
+}
+const { roomName } = created.data;
+
+// While the room runs: state, minutes and charge so far. Or stop it early.
+await getSignAssistOnMediaSFU({ roomName, ...account });
+await stopSignAssistOnMediaSFU({ roomName, ...account });
+```
+
+`signers` are the user names whose signing is read. For BSL, use `signLanguage: 'bfi'` with `signers: []`: the avatar signs
+what is said.
+
+In meetings from $0.06 a minute, on any paid plan. We turn it on for your account when you ask.
+
+**[See it](https://mediasfu.com/sign-language)** · **[API](https://mediasfu.com/sign-language-api)** · **[Guide](https://mediasfu.com/docs/usage/sign-assist/)** · **[Request access](https://mediasfu.com/support)**
 
 ## Choose your integration level
 
@@ -47,14 +106,83 @@ import { ModernMediasfuGeneric } from 'mediasfu-vue';
 
 <template>
   <ModernMediasfuGeneric
-    :credentials="{ apiUserName: 'your-api-username', apiKey: 'your-api-key' }"
-    :connect-media-s-f-u="true"
+    :credentials="{ apiUserName: 'your-api-username', apiKey: 'your-64-character-api-key' }"
   />
 </template>
 ```
 
-Use inline credentials only for fast local or private development. For
+Use inline credentials only on your own computer: anyone who opens the page can read them. For
 MediaSFU Open, pass `local-link` instead.
+
+### The options you need first
+
+| You want to | Option |
+| --- | --- |
+| Try it on your own computer | `:credentials` |
+| Keep the key on your server | `:create-media-s-f-u-room` and `:join-media-s-f-u-room`, both |
+| Skip the form: name and room come from your app | `:return-u-i="false"` with `:no-u-i-pre-join-options` ([example](#skip-the-join-form)) |
+| Know why a room did not start | `@pre-join-error` |
+| Know when the call is over | `@room-ended` |
+| Show your own logo on the form | `img-src` |
+| Replace a button, a card or a window | `:ui-overrides` |
+| Change colors, spacing and font | the `--ms-modern-...` variables ([example](#colors-and-font)) |
+| Put the room into a part of your page | `:container-width-fraction`, `:container-height-fraction` |
+
+In a template, `returnUI` is written `return-u-i` and `createMediaSFURoom` is `create-media-s-f-u-room`: every capital
+letter gets its own dash.
+
+### Skip the join form
+
+Your app knows the person and the room. This starts the room from there and shows the complete MediaSFU screen:
+
+```vue
+<script setup lang="ts">
+import {
+  ModernMediasfuGeneric,
+  ModernMediasfuGenericHead,
+  useMediasfuHeadless,
+} from 'mediasfu-vue';
+import { createMediaSFURoom, joinMediaSFURoom } from './room-proxy'; // see the next section
+
+const props = defineProps<{ roomName: string; userName: string }>();
+const room = useMediasfuHeadless();
+</script>
+
+<template>
+  <ModernMediasfuGenericHead :parameters="room.parameters.value" />
+  <ModernMediasfuGeneric
+    :return-u-i="false"
+    :render-u-i-externally="true"
+    :no-u-i-pre-join-options="{ action: 'join', meetingID: props.roomName, userName: props.userName }"
+    :create-media-s-f-u-room="createMediaSFURoom"
+    :join-media-s-f-u-room="joinMediaSFURoom"
+    :source-parameters="room.sourceParameters"
+    :update-source-parameters="room.updateSourceParameters"
+    @media-changed="room.onMediaChanged"
+    @pre-join-error="(error) => console.error(error.message)"
+  />
+</template>
+```
+
+To create the room instead, pass
+`{ action: 'create', userName, duration: 60, capacity: 10, eventType: 'conference' }`. A `userName` has 2 to 10 letters or
+digits and starts with a letter.
+
+### Colors and font
+
+Every room reads its look from CSS variables. Set the ones you want in your own stylesheet; yours always win:
+
+```css
+:root {
+  --ms-modern-brand-primary: #0f766e;
+  --ms-modern-brand-secondary: #0ea5e9;
+  --ms-modern-page-background: #06121a;
+  --ms-modern-text-primary: #f8fafc;
+  --ms-modern-font-family: 'Inter', sans-serif;
+}
+```
+
+The full list is in `node_modules/mediasfu-vue/src/modern/theme/variables.css`.
 
 **MediaSFU Open is your own running media server.** You deploy and operate it,
 then point `local-link` at that server's reachable URL. The prop does not start
@@ -63,10 +191,9 @@ the same machine.
 
 ## Secure create/join proxy for production
 
-For a public app, pass syntactically valid client placeholders and inject both
-room callbacks. Each callback posts only `payload` to your authenticated
-backend. The backend authorizes the user and replaces the placeholders with
-real MediaSFU credentials stored in private environment variables.
+For a public app, pass both room callbacks and no credentials. Each callback posts only `payload` to your
+authenticated backend. The backend authorizes the user and adds the real MediaSFU credentials from its private
+environment variables.
 
 ```ts
 import type { ModernMediasfuGenericProps } from 'mediasfu-vue';
@@ -77,11 +204,6 @@ type CreateRoomOnMediaSFUType = NonNullable<
 type JoinRoomOnMediaSFUType = NonNullable<
   ModernMediasfuGenericProps['joinMediaSFURoom']
 >;
-
-export const clientPlaceholderCredentials = {
-  apiUserName: 'client00',
-  apiKey: '0'.repeat(64),
-};
 
 type RoomResult = Awaited<ReturnType<CreateRoomOnMediaSFUType>>;
 
@@ -110,13 +232,12 @@ export const joinMediaSFURoom: JoinRoomOnMediaSFUType = ({ payload }) =>
 
 ```vue
 <ModernMediasfuGeneric
-  :credentials="clientPlaceholderCredentials"
   :create-media-s-f-u-room="createMediaSFURoom"
   :join-media-s-f-u-room="joinMediaSFURoom"
 />
 ```
 
-The placeholders are routing inputs, not authentication. The server must
+The server must
 authenticate the app user, allowlist the room payload, enforce duration,
 capacity, and role policy, rate-limit requests, call MediaSFU with server-only
 credentials, and return `{ success, data }`. Inject **both** callbacks so no
@@ -159,7 +280,7 @@ want explicit state and action groups as well.
 ## Reuse SDK panels in your own layout
 
 Headless mode can combine your application layout with exported SDK controls.
-Keep the room engine mounted with `:return-ui="false"`, receive its parameter
+Keep the room engine mounted with `:return-u-i="false"`, receive its parameter
 publications, and pass the latest room parameters to the panel you import.
 
 Keep modal visibility connected to the room:
@@ -261,7 +382,7 @@ await stopSignAssistOnMediaSFU({ roomName: 'your-room-name', apiUserName, apiKey
   `SIGN_ASSIST_NOT_ENABLED`, `SIGN_ASSIST_UNAVAILABLE`, ...). With `false` the room opens without it.
 - A refused create keeps `error` as before and adds the server's `code` and the HTTP `status`.
 
-### Change who signs, choose the sign language, personal sign assist
+### Change who signs, choose the sign language
 
 These need `mediasfu-shared` 1.8.0 or later.
 
@@ -270,7 +391,6 @@ import {
   updateSignAssistSignersOnMediaSFU,
   updateSignAssistOutputLanguageOnMediaSFU,
   getSignAssistLanguagesOnMediaSFU,
-  requestPersonalSignAssistOnMediaSFU,
 } from 'mediasfu-vue';
 
 // While the room runs: whose signing is read from now on (a guest can be named before joining, by the exact name).
@@ -285,15 +405,7 @@ await updateSignAssistOutputLanguageOnMediaSFU({ roomName: 'your-room-name', out
 const langs = await getSignAssistLanguagesOnMediaSFU({ apiUserName, apiKey });
 const bsl = langs.success ? langs.data.find((l) => l.code === 'bfi') : undefined;
 const signAssist = bsl ? { avatar: true, signers: [], signLanguage: bsl.code } : true;
-
-// A participant, with their own room credential (the secret the SDK holds after create or join), no API key:
-const mine = await requestPersonalSignAssistOnMediaSFU({ roomName, secret, signForMe: true, captionMySigning: true });
-if (!mine.ok) console.log(mine.code, mine.message); // refusals resolve, they never throw
 ```
-
-"Sign for me" is an avatar only that participant sees; "Caption my signing" turns their signing into room captions. The
-room owner's sign credit pays, and members never get prices. On leave, send both as `false` so billing stops at once.
-Personal sign assist needs the MediaSFU server release that adds it; until then the requests are refused.
 
 ### Send fields this SDK does not type yet, and read the whole reply
 

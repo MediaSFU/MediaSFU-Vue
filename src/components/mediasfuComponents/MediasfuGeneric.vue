@@ -152,6 +152,7 @@
       :connect-media-s-f-u="connectMediaSFU"
       :return-u-i="returnUI"
       :no-u-i-pre-join-options="noUIPreJoinOptions"
+      :on-pre-join-error="props.onPreJoinError"
       :create-media-s-f-u-room="createMediaSFURoom"
       :join-media-s-f-u-room="joinMediaSFURoom"
     />
@@ -895,6 +896,7 @@ import { useUIOverrides } from '../../composables/useUIOverrides';
 import type { MediasfuUICustomOverrides } from '../../types/ui-overrides';
 // Import methods (from shared folder)
 import { launchMenuModal } from 'mediasfu-shared';
+import type { OnPreJoinErrorType } from 'mediasfu-shared';
 import { sessionReplaced, type SessionReplacedData } from 'mediasfu-shared';
 import { startRecording } from 'mediasfu-shared';
 import { confirmRecording } from 'mediasfu-shared';
@@ -1259,16 +1261,25 @@ export interface MediasfuGenericOptions {
   externalUITarget?: string;
   
   /**
-   * Configuration for programmatic (no-UI) join/create mode
-   * Used when returnUI is false for automated testing/bots
-   * @example { action: 'join', userName: 'Bot', meetingID: 'room123' }
-   * @example { action: 'create', userName: 'Host', duration: 60, eventType: 'webinar', capacity: 100 }
+   * The room to create or join when `:return-u-i="false"`, or the join form still shows.
+   * `userName` is 2 to 10 letters or digits.
+   * @example { action: 'join', userName: 'Ava', meetingID: 'p12345678' }
+   * @example { action: 'create', userName: 'Ava', duration: 60, eventType: 'conference', capacity: 10 }
    */
+  noUIPreJoinOptions?: CreateMediaSFURoomOptions | JoinMediaSFURoomOptions;
   /** Disable camera simulcast even in larger rooms. */
   simulcastOff?: boolean;
   /** Capacity hint for servers that omit capacity in their join response. */
   roomCapacity?: number;
-  noUIPreJoinOptions?: CreateMediaSFURoomOptions | JoinMediaSFURoomOptions;
+
+  /**
+   * Called when a room could not be created or joined. Needed most with `:return-u-i="false"`, where no form shows
+   * the reason. Without it, the reason goes to the browser console. `@pre-join-error` works too.
+   */
+  onPreJoinError?: OnPreJoinErrorType;
+
+  /** Called once when this person is out of the room: they left, were removed, or it ended. `@room-ended` works too. */
+  onRoomEnded?: () => void;
   
   /**
    * Custom function for joining a MediaSFU room
@@ -1419,6 +1430,8 @@ const props = withDefaults(defineProps<MediasfuGenericOptions>(), {
   renderUIExternally: false,
   externalUITarget: '#mediasfu-modern-head',
   noUIPreJoinOptions: undefined,
+  onPreJoinError: undefined,
+  onRoomEnded: undefined,
   joinMediaSFURoom: undefined,
   createMediaSFURoom: undefined,
   containerWidthFraction: 1,
@@ -1572,6 +1585,9 @@ const addVideosGridOverride = resolveFunction('addVideosGrid', addVideosGrid);
 
 // Validated state
 const validated = ref<boolean>(props.useLocalUIMode);
+watch(validated, (inRoom, wasInRoom) => {
+  if (wasInRoom && !inRoom) props.onRoomEnded?.();
+});
 
 // Socket references
 // Socket.io clients carry private state. Keep them shallow so Vue does not

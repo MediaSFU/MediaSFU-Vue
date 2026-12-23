@@ -138,7 +138,14 @@
 
 <script setup lang="ts">
 import { computed, markRaw, nextTick, onMounted, ref, watch } from 'vue';
-import { createRoomOnMediaSFU, handleCreateRoom, handleJoinRoom, joinRoomOnMediaSFU } from 'mediasfu-shared';
+import {
+  createRoomOnMediaSFU,
+  handleCreateRoom,
+  handleJoinRoom,
+  hintHeadlessStart,
+  joinRoomOnMediaSFU,
+  reportPreJoinError,
+} from 'mediasfu-shared';
 import type { MediaSFUSocket } from '../../types/socket';
 import { ModernButton, ModernField } from '../primitives';
 import ModernEntryShell from './ModernEntryShell.vue';
@@ -155,6 +162,7 @@ import type {
 import type {
   CreateRoomOnMediaSFUType,
   JoinRoomOnMediaSFUType,
+  OnPreJoinErrorType,
 } from 'mediasfu-shared';
 
 export interface ModernPreJoinPageProps {
@@ -167,6 +175,8 @@ export interface ModernPreJoinPageProps {
   noUIPreJoinOptions?: CreateMediaSFURoomOptions | JoinMediaSFURoomOptions;
   createMediaSFURoom?: CreateRoomOnMediaSFUType;
   joinMediaSFURoom?: JoinRoomOnMediaSFUType;
+  /** Called when a room could not be created or joined. */
+  onPreJoinError?: OnPreJoinErrorType;
 }
 
 const props = withDefaults(defineProps<ModernPreJoinPageProps>(), {
@@ -176,8 +186,10 @@ const props = withDefaults(defineProps<ModernPreJoinPageProps>(), {
   credentials: () => ({ apiUserName: 'yourAPIUSERNAME', apiKey: 'yourAPIKEY' }),
   returnUI: true,
   noUIPreJoinOptions: undefined,
-  createMediaSFURoom: () => createRoomOnMediaSFU,
-  joinMediaSFURoom: () => joinRoomOnMediaSFU,
+  onPreJoinError: undefined,
+  // A function option takes its default as it is: `() => fn` would hand out a function that returns fn, and nothing is sent.
+  createMediaSFURoom: createRoomOnMediaSFU,
+  joinMediaSFURoom: joinRoomOnMediaSFU,
 });
 
 const effectiveReturnUI = computed(() => props.returnUI || !props.noUIPreJoinOptions);
@@ -189,6 +201,20 @@ const eventType = ref<EventType | ''>(props.parameters.eventType ?? '');
 const capacity = ref('');
 const eventID = ref('');
 const error = ref('');
+// Inside a `catch (error)` the name above is hidden.
+const reportFailure = (message: string) => {
+  error.value = message;
+};
+let attempt: 'create' | 'join' | 'start' = 'start';
+// Every failure passes here, so an app without the form is told as well.
+const report = (message: string) =>
+  reportPreJoinError(
+    { action: attempt, message: message.trim() },
+    { returnUI: effectiveReturnUI.value, onPreJoinError: props.onPreJoinError },
+  );
+watch(error, (message) => {
+  if (message) report(message);
+});
 const pending = ref(false);
 
 const localConnected = ref(false);
@@ -272,6 +298,11 @@ const createLoadingTransitionParameters = () => {
   return {
     parameters: {
       ...props.parameters,
+      // The shared create and join functions tell a failure as an alert, which nobody sees without the room's screen.
+      showAlert: (alert) => {
+        if (alert.type === 'danger') report(alert.message);
+        props.parameters.showAlert?.(alert);
+      },
       updateValidated: (value: boolean) => {
         if (value) {
           validatedDuringTransition = true;
@@ -319,6 +350,7 @@ watch(
 );
 
 const onCreateRoom = async () => {
+  attempt = 'create';
   if (pending.value) {
     return;
   }
@@ -382,6 +414,7 @@ const onCreateRoom = async () => {
 };
 
 const onJoinRoom = async () => {
+  attempt = 'join';
   if (pending.value) {
     return;
   }
@@ -438,6 +471,13 @@ const onJoinRoom = async () => {
   }
 };
 
+const startWithoutForm = (options: CreateMediaSFURoomOptions | JoinMediaSFURoomOptions) => {
+  checkProceed({ returnUI: false, noUIPreJoinOptions: options }).catch((problem: Error) => {
+    error.value = problem.message;
+    throw problem;
+  });
+};
+
 const checkProceed = async ({
   returnUI,
   noUIPreJoinOptions,
@@ -474,6 +514,7 @@ const checkProceed = async ({
 };
 
 onMounted(() => {
+  if (!props.returnUI && !props.noUIPreJoinOptions) hintHeadlessStart();
   if (props.localLink.length > 0 && !localConnected.value && !initSocket.value) {
     try {
       props.parameters.connectLocalSocket?.({ link: props.localLink })
@@ -506,10 +547,11 @@ onMounted(() => {
           localConnected.value = true;
 
           if (!effectiveReturnUI.value && props.noUIPreJoinOptions) {
-            checkProceed({ returnUI: effectiveReturnUI.value, noUIPreJoinOptions: props.noUIPreJoinOptions });
+            startWithoutForm(props.noUIPreJoinOptions);
           }
         })
         .catch((error: unknown) => {
+          if (!effectiveReturnUI.value) reportFailure(`Unable to connect to ${props.localLink}. ${error}`);
           props.parameters.showAlert?.({
             message: `Unable to connect to ${props.localLink}. ${error}`,
             type: 'danger',
@@ -525,7 +567,7 @@ onMounted(() => {
     }
   } else if (props.localLink.length === 0 && !initSocket.value) {
     if (!effectiveReturnUI.value && props.noUIPreJoinOptions) {
-      checkProceed({ returnUI: effectiveReturnUI.value, noUIPreJoinOptions: props.noUIPreJoinOptions });
+      startWithoutForm(props.noUIPreJoinOptions);
     }
   }
 });

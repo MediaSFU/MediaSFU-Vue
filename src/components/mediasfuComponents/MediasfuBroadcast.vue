@@ -55,5 +55,9 @@ type BroadcastProps = Omit<MediasfuGenericOptions, 'defaultEventType'> & {
 
 const props = withDefaults(defineProps<BroadcastProps>(), {
   defaultEventType: 'broadcast' as EventType,
+  // Vue turns a yes/no option that nobody set into `false`. These three are on by default, as in MediasfuGeneric.
+  returnUI: true,
+  connectMediaSFU: true,
+  screenAudioEnabled: undefined,
 })
 </script>

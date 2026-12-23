@@ -2,7 +2,12 @@
 // MediaSFU Vue - Main Package Exports
 // ============================================================================
 
+// The colors, spacing and fonts every room uses. They end up in dist/mediasfu-vue.css.
+import './modern/theme/variables.css';
+
 // Types - Export all type definitions
+// What `onPreJoinError` receives when a room could not be created or joined.
+export type { PreJoinError, OnPreJoinErrorType } from 'mediasfu-shared';
 export * from './types/mediasfu';
 export * from './types/ui-overrides';
 export * from './types/socket';

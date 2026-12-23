@@ -1,4 +1,5 @@
-:root {
+/* `:where` gives these values no weight: the same names set in your own `:root` win, wherever that file is loaded. */
+:where(:root) {
   --ms-modern-page-background: #081120;
   --ms-modern-page-background-accent: #0f1b33;
   --ms-modern-panel-surface: rgba(10, 18, 33, 0.82);

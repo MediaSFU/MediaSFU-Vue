@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.0 — 2026-12-23
+
+- **Creating and joining with `:credentials` works.** With only a key and no functions of your own, no request was ever sent and the form said "Unable to create room." Rooms with their own create and join functions were not affected.
+- **`MediasfuConference`, `MediasfuWebinar`, `MediasfuBroadcast` and `MediasfuChat` show their room.** They stayed blank after joining unless `:return-u-i="true"` was written out. Asking for a shared tab's sound is on by default again, too.
+- **The room has its colors, spacing and font.** `dist/mediasfu-vue.css` now contains the values of the `--ms-modern-...` variables. Values you set in your own `:root` always win.
+- **You are told why a room did not start.** `@pre-join-error` (or `:on-pre-join-error`) says what went wrong when a room could not be created or joined. Before, an app without our form got no message at all. Without a listener, the reason goes to the console.
+- **You are told when the call is over.** `@room-ended` (or `:on-room-ended`) runs once when this person is out of the room: they left, were removed, or the room ended.
+- **Clear hints while you build.** The console now says when the API key is missing or still a placeholder, when a room without our form was given nothing to start, and when the first page does not match the options.
+- Requires `mediasfu-shared` 1.9.0.
+
 ## 1.8.0 — 2026-12-11
 
 - **Works in a new Vite 8 app with a plain install.** Vite 8 stopped with a missing export from `@mediapipe/selfie_segmentation`. The SDK now installs that package itself and loads it only when someone uses a background, so you can drop it from your own install line and remove any Vite workaround for it. Background blur works as before.

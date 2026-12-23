@@ -63,6 +63,7 @@ const props = withDefaults(defineProps<ModernMediasfuGenericProps>(), {
   connectMediaSFU: true,
   modernEntryShellLayout: 'inline',
   returnUI: true,
+  screenAudioEnabled: undefined,
 });
 
 const mergedUiOverrides = computed<MediasfuUICustomOverrides>(() => {

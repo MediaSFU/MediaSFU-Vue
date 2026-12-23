@@ -5292,7 +5292,7 @@ If you need further assistance or have any questions, feel free to ask!
 |---------|-----------|-----|
 | [mediasfu-reactjs](https://github.com/MediaSFU/MediaSFU-ReactJS) | React 18/19 | [`npm install mediasfu-reactjs`](https://www.npmjs.com/package/mediasfu-reactjs) |
 | **[mediasfu-vue](https://github.com/MediaSFU/MediaSFU-Vue)** | **Vue 3** | **this package** |
-| [mediasfu-angular](https://github.com/MediaSFU/MediaSFU-Angular) | Angular 17+ | [`npm install mediasfu-angular`](https://www.npmjs.com/package/mediasfu-angular) |
+| [mediasfu-angular](https://github.com/MediaSFU/MediaSFU-Angular) | Angular 19 | [`npm install mediasfu-angular`](https://www.npmjs.com/package/mediasfu-angular) |
 | [mediasfu-shared](https://github.com/MediaSFU/MediaSFU-Shared) | Framework-agnostic | [`npm install mediasfu-shared`](https://www.npmjs.com/package/mediasfu-shared) |
 
 ## License
