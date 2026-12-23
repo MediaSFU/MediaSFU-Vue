@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.8.0 — 2026-12-11
+
+- **Works in a new Vite 8 app with a plain install.** Vite 8 stopped with a missing export from `@mediapipe/selfie_segmentation`. The SDK now installs that package itself and loads it only when someone uses a background, so you can drop it from your own install line and remove any Vite workaround for it. Background blur works as before.
+- **No more blank video when a background cannot load.** If the blur files do not arrive, the person is told and their plain camera is sent instead.
+- Requires `mediasfu-shared` 1.8.0. The exports below come from it.
+- **Choose who signs while the room runs.** `updateSignAssistSignersOnMediaSFU({ roomName, signers, apiUserName, apiKey })` changes whose signing is read; a guest can be named before joining.
+- **Choose the sign language.** `signAssist.signLanguage` on create, and `getSignAssistLanguagesOnMediaSFU` for the languages MediaSFU offers now. The create answer and the status read carry `signLanguage`, `signLanguageLabel` and `readsSigning`. A language with `readsSigning: false` is avatar only. New refusal code `SIGN_LANGUAGE_NOT_SUPPORTED`.
+- **Choose the language readings come out in.** `signAssist.outputLanguage` on create, and `updateSignAssistOutputLanguageOnMediaSFU` while the room runs, set the language of the captions and voice from signing (`''` is English). The create answer and the status read carry `outputLanguage`. New refusal codes `SIGN_ASSIST_LANGUAGE_UNSUPPORTED` and `SIGN_ASSIST_LANGUAGE_UNAVAILABLE`. Servers without it are unaffected.
+- **Personal sign assist.** `requestPersonalSignAssistOnMediaSFU` and `getPersonalSignAssistOnMediaSFU` let a participant turn on "Sign for me" (an avatar only they see) and "Caption my signing" for themself, with their own room credential and no API key. `readSignAvatarView` reads the private avatar's frames.
+
+## 1.7.0 — 2026-12-04
+
+- Requires `mediasfu-shared` 1.7.0.
+- **Sign-language assistant on new rooms.** `createRoomOnMediaSFU` (and `noUIPreJoinOptions`) accept `signAssist`: `true` (read the host's signing) or `{ signers, avatar, voice, required }`. The create answer's `signAssist` says whether the assistant is joining, with its per-minute rate, or why it could not come. It runs on MediaSFU Cloud rooms created with the account's API key and is paid from the account's sign credit. New types: `SignAssistRequest`, `SignAssistOptions`, `SignAssistCreateResult`, `SignAssistStatus`, `SignAssistRefusalCode`.
+- **Read or stop the assistant.** `getSignAssistOnMediaSFU({ roomName, apiUserName, apiKey })` returns its state, minutes and charge so far, and a caption stream (`{ url, token, expiresAt }`) for your own player. `stopSignAssistOnMediaSFU` stops it early, and billing stops with it.
+- **Refused creates keep the server's reason.** A refused create returns the server's own message in `error` (`Unable to create room, <server message>`; before, only `HTTP error! Status: 402`) and now also the server's `code` (for example `SIGN_CREDITS_REQUIRED` or `region-unavailable`) and the HTTP `status`.
+- **Send new server fields and read the whole reply.** Room create and join options take `extra`: fields sent as they are beside the typed ones, so a field MediaSFU adds later works without an SDK update. A typed field that is set wins, and `extra` can never set `action`, `userName`, `meetingID` or the credentials. Every create, join and sign assist result now also has `raw`, the server's whole JSON reply, on success and on refusal; `data` is unchanged. A refused join keeps the server's `code` and the HTTP `status`, as a refused create does.
+- **A warning before an empty call ends.** When people are in a room but nobody has shared audio or video for 15 minutes, everyone now sees "This room ends in 5:00 unless someone shares audio or video." (chat rooms included) before the server ends it. Turning on a microphone, camera or screen share keeps the room open.
+- **Calls on blocked networks now connect in Firefox too.** On a network that blocks the ports media normally uses, the TURN relay offered by the media server is now in place from the start on Firefox, which cannot add it to a connection that is already running. Before, the relay was never used in Firefox and the participant only saw the blocked-network message. Direct connections are still preferred, so the relay carries media only when they fail. Chrome, Edge and Safari are unchanged.
+
 ## 1.6.0 — 2026-11-29
 
 - Requires `mediasfu-shared` 1.6.0.

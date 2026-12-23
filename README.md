@@ -218,6 +218,125 @@ navigation. For more than one room on a page, give each engine a unique
 `external-ui-target` such as `#support-room`, and pass the matching `target-id`
 (`support-room`) to its head.
 
+## Sign-language assistant (MediaSFU Cloud)
+
+Ask for MediaSFU's sign-language assistant when you create a room. It turns the listed signers' signing into captions
+(and into speech with `voice: true`), and its avatar can sign what is spoken. It is paid per started minute from the
+account's sign credit, so create these rooms from your server with the account API key.
+
+```ts
+import {
+  createRoomOnMediaSFU,
+  getSignAssistOnMediaSFU,
+  stopSignAssistOnMediaSFU,
+} from 'mediasfu-vue';
+
+const created = await createRoomOnMediaSFU({
+  payload: {
+    action: 'create',
+    userName: 'host01',
+    duration: 60,
+    capacity: 10,
+    signAssist: { signers: ['host01'], avatar: true, required: false }, // or simply: signAssist: true
+  },
+  apiUserName,
+  apiKey,
+});
+
+const data = created.data;
+if (data && 'error' in data) {
+  console.error(data.code, data.error); // for example 'SIGN_CREDITS_REQUIRED' (HTTP 402)
+} else if (data) {
+  console.log(data.signAssist?.state); // 'joining' or 'joined'; 'refused' with a reason when required is false
+}
+
+// Later: state, minutes and charge so far, and a caption stream for your own player; or stop it early.
+const status = await getSignAssistOnMediaSFU({ roomName: 'your-room-name', apiUserName, apiKey });
+await stopSignAssistOnMediaSFU({ roomName: 'your-room-name', apiUserName, apiKey });
+```
+
+- `signers`: up to 4 participant names (2-10 letters or digits) whose signing is read. Default: the creating `userName`.
+  An empty list with the avatar on is avatar-only.
+- `required` (default `true`) refuses the whole create when the assistant cannot come (`SIGN_CREDITS_REQUIRED`,
+  `SIGN_ASSIST_NOT_ENABLED`, `SIGN_ASSIST_UNAVAILABLE`, ...). With `false` the room opens without it.
+- A refused create keeps `error` as before and adds the server's `code` and the HTTP `status`.
+
+### Change who signs, choose the sign language, personal sign assist
+
+These need `mediasfu-shared` 1.8.0 or later.
+
+```ts
+import {
+  updateSignAssistSignersOnMediaSFU,
+  updateSignAssistOutputLanguageOnMediaSFU,
+  getSignAssistLanguagesOnMediaSFU,
+  requestPersonalSignAssistOnMediaSFU,
+} from 'mediasfu-vue';
+
+// While the room runs: whose signing is read from now on (a guest can be named before joining, by the exact name).
+await updateSignAssistSignersOnMediaSFU({ roomName: 'your-room-name', signers: ['host01', 'guest7'], apiUserName, apiKey });
+
+// The language of the captions and voice from signing ('' is English); on create, send signAssist.outputLanguage. It does
+// not change the sign language the avatar signs in, or the price. The status read carries outputLanguage.
+await updateSignAssistOutputLanguageOnMediaSFU({ roomName: 'your-room-name', outputLanguage: 'fr', apiUserName, apiKey });
+
+// The sign languages a create can ask for now. American Sign Language ('ase') is the default; a language with
+// readsSigning false (such as British Sign Language, 'bfi') is avatar only: send no signers and no voice.
+const langs = await getSignAssistLanguagesOnMediaSFU({ apiUserName, apiKey });
+const bsl = langs.success ? langs.data.find((l) => l.code === 'bfi') : undefined;
+const signAssist = bsl ? { avatar: true, signers: [], signLanguage: bsl.code } : true;
+
+// A participant, with their own room credential (the secret the SDK holds after create or join), no API key:
+const mine = await requestPersonalSignAssistOnMediaSFU({ roomName, secret, signForMe: true, captionMySigning: true });
+if (!mine.ok) console.log(mine.code, mine.message); // refusals resolve, they never throw
+```
+
+"Sign for me" is an avatar only that participant sees; "Caption my signing" turns their signing into room captions. The
+room owner's sign credit pays, and members never get prices. On leave, send both as `false` so billing stops at once.
+Personal sign assist needs the MediaSFU server release that adds it; until then the requests are refused.
+
+### Send fields this SDK does not type yet, and read the whole reply
+
+When MediaSFU adds a room field, you can use it the day it ships, with no SDK update: put it in `extra`, and read new
+reply fields from `raw`. The server still checks every field, so `extra` is no way around a rule.
+
+```ts
+import { createRoomOnMediaSFU, joinRoomOnMediaSFU } from 'mediasfu-vue';
+
+const created = await createRoomOnMediaSFU({
+  payload: {
+    action: 'create',
+    userName: 'host01',
+    duration: 60,
+    capacity: 10,
+    signAssist: { signers: ['host01'], avatar: true },
+    extra: { someNewField: true }, // sent as is beside the typed fields
+  },
+  apiUserName,
+  apiKey,
+});
+
+if (!created.success) {
+  const error = created.data as { error: string; code?: string; status?: number } | null;
+  console.error(error?.code, error?.status, created.raw); // the server's code, the HTTP status, its whole reply
+} else {
+  console.log(created.raw?.someNewReplyField); // any reply field, typed or not
+}
+
+const joined = await joinRoomOnMediaSFU({
+  payload: { action: 'join', meetingID: 'your-room-name', userName: 'guest1', extra: { someNewField: 1 } },
+  apiUserName,
+  apiKey,
+});
+console.log(joined.raw); // also on a refusal, beside data.code and data.status
+```
+
+- `extra` on create and join options (and the body of `stopSignAssistOnMediaSFU`): each field is sent unless a typed
+  field already sets it. `action`, `userName`, `meetingID` and the credentials can never be set from `extra`.
+- `raw` on every create, join and sign assist result: the server's JSON reply as received, on success and on refusal.
+  `data` is unchanged. `raw` is absent when the request never reached MediaSFU or the reply was not JSON.
+- Prices and quality are not SDK options, in `extra` or anywhere else: MediaSFU sets them on the server.
+
 ## Feature-rich headless quick start
 
 This example selects the best incoming stream, renders it, keeps all prepared

@@ -6,7 +6,14 @@ import type {
   JoinMediaSFURoomOptions,
   JoinRoomOnMediaSFUType,
 } from 'mediasfu-shared'
-import { readRejoinCredentialAsync, rememberRejoinCredential } from 'mediasfu-shared'
+import {
+  buildMediaSFURequestBody,
+  readMediaSFURefusal,
+  readMediaSFUReply,
+  readRejoinCredentialAsync,
+  rememberRejoinCredential,
+} from 'mediasfu-shared'
+import type { MediaSFUReplyRead } from 'mediasfu-shared'
 import { waitForRoomAdmission, WAITING_ROOM_DECLINED_MESSAGE } from './waitForRoomAdmission'
 
 // participant-rejoin-v1: remember the credential of a successful create/join, so a reload rejoins as the same person.
@@ -64,6 +71,22 @@ const resolveRoomApiLink = (localLink: string, action: 'createRoom' | 'joinRoom'
   }
 
   return `${normaliseLocalLink(trimmedLink)}/${action}`
+}
+
+/** A refused request's error: the server's message, plus its code (when sent) and the HTTP status. */
+type RoomResult = {
+  data: CreateJoinRoomResponse | CreateJoinRoomError | null
+  success: boolean
+  /** The server's whole JSON reply, as received, on success and on refusal. */
+  raw?: Record<string, unknown>
+}
+
+// The server's own message and code (for example 402 SIGN_CREDITS_REQUIRED), not just the status, plus its whole reply.
+const refusedResult = (reply: MediaSFUReplyRead, status: number, prefix: string): RoomResult => {
+  const refusal = readMediaSFURefusal(reply, status)
+  const refused: CreateJoinRoomError = { error: `${prefix}, ${refusal.message}`, status }
+  if (refusal.code) refused.code = refusal.code
+  return reply.raw ? { data: refused, success: false, raw: reply.raw } : { data: refused, success: false }
 }
 
 const getStorage = () => {
@@ -128,7 +151,7 @@ export const createRoomOnMediaSFU: CreateJoinRoomType = async ({
       ? `create_${payload.userName}_${(payload as CreateMediaSFURoomOptions).duration}_${(payload as CreateMediaSFURoomOptions).capacity}`
       : `join_${(payload as JoinMediaSFURoomOptions).meetingID ?? 'unknown'}_${payload.userName}`
 
-  const execute = async (): Promise<{ data: CreateJoinRoomResponse | CreateJoinRoomError | null; success: boolean }> => {
+  const execute = async (): Promise<RoomResult> => {
     try {
       if (isCredentialInvalid(apiUserName, apiKey)) {
         return { data: { error: 'Invalid credentials' }, success: false }
@@ -142,16 +165,21 @@ export const createRoomOnMediaSFU: CreateJoinRoomType = async ({
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiUserName}:${apiKey}`,
         },
-        body: JSON.stringify(payload),
+        // Typed fields as given, plus `extra` fields the typed ones do not set.
+        body: JSON.stringify(buildMediaSFURequestBody(payload)),
       })
 
+      const reply = await readMediaSFUReply(response)
       if (!response.ok) {
-        throw new Error(`HTTP error! Status: ${response.status}`)
+        return refusedResult(reply, response.status, 'Unable to create room')
+      }
+      if (!reply.body || typeof reply.body !== 'object') {
+        throw new Error('Room service returned an invalid response.')
       }
 
-      const data: CreateJoinRoomResponse = await response.json()
+      const data = reply.body as CreateJoinRoomResponse
       rememberCredential(data, payload.userName)
-      return { data, success: true }
+      return reply.raw ? { data, success: true, raw: reply.raw } : { data, success: true }
     } catch (error) {
       const message = (error as Error).message ?? 'unknown error'
       return {
@@ -201,7 +229,9 @@ export const joinRoomOnMediaSFU: JoinRoomOnMediaSFUType = async ({
     // ignore the field).
     const join = payload as JoinMediaSFURoomOptions & { rejoinSecret?: string }
     const stored = join?.action === 'join' ? await readRejoinCredentialAsync(join.meetingID, join.userName) : null
-    const body = stored && !join.rejoinSecret ? { ...join, rejoinSecret: stored.secret } : payload
+    // Typed fields as given, plus `extra` fields the typed ones do not set.
+    const sent = buildMediaSFURequestBody(payload)
+    const body = stored && !join.rejoinSecret ? { ...sent, rejoinSecret: stored.secret } : sent
 
     const response = await fetch(finalLink, {
       method: 'POST',
@@ -212,12 +242,13 @@ export const joinRoomOnMediaSFU: JoinRoomOnMediaSFUType = async ({
       body: JSON.stringify(body),
     })
 
+    const reply = await readMediaSFUReply(response)
+    const raw = reply.raw ? { raw: reply.raw } : {}
     if (!response.ok) {
       // The server still refuses the name (an older server): the stored credential stays valid for the same
       // participant, so reuse it. A revoked one (kick, ban) is refused when connecting.
       if (stored) {
-        const refusal = await response.text().catch(() => '')
-        if (/already taken/i.test(refusal)) {
+        if (/already taken/i.test(reply.text)) {
           return {
             data: {
               message: 'Room joined successfully',
@@ -228,13 +259,17 @@ export const joinRoomOnMediaSFU: JoinRoomOnMediaSFUType = async ({
               success: true,
             },
             success: true,
+            ...raw,
           }
         }
       }
-      throw new Error(`HTTP error! Status: ${response.status}`)
+      return refusedResult(reply, response.status, 'Unable to join room')
+    }
+    if (!reply.body || typeof reply.body !== 'object') {
+      throw new Error('Room service returned an invalid response.')
     }
 
-    let data = (await response.json()) as CreateJoinRoomResponse & { waiting?: boolean; userName?: string }
+    let data = reply.body as CreateJoinRoomResponse & { waiting?: boolean; userName?: string }
     // wait-room-api-v1: the room has a waiting room; wait here until the host decides, then continue the normal join.
     if (data?.waiting === true && data?.secret) {
       const admission = await waitForRoomAdmission({
@@ -246,12 +281,12 @@ export const joinRoomOnMediaSFU: JoinRoomOnMediaSFUType = async ({
         endpoint: finalLink,
       })
       if (admission.status !== 'admitted' || !admission.data) {
-        return { data: { error: admission.error || WAITING_ROOM_DECLINED_MESSAGE }, success: false }
+        return { data: { error: admission.error || WAITING_ROOM_DECLINED_MESSAGE }, success: false, ...raw }
       }
       data = { ...data, ...admission.data, waiting: false, message: 'Room joined successfully', success: true }
     }
     rememberCredential(data, payload.userName, payload.meetingID)
-    return { data, success: true }
+    return { data, success: true, ...raw }
   } catch (error) {
     const reason = (error as Error).message ?? 'unknown error'
     return {

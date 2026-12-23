@@ -7303,9 +7303,10 @@ async function connect_Socket(
         });
       });
 
-      socketDefault.on('meetingTimeRemaining', async ({ timeRemaining }: { timeRemaining: number }) => {
+      socketDefault.on('meetingTimeRemaining', async ({ timeRemaining, reason }: { timeRemaining: number; reason?: string }) => {
         await meetingTimeRemaining({
           timeRemaining,
+          reason,
           showAlert,
           eventType: eventType.value,
         });

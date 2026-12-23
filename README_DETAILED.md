@@ -786,17 +786,13 @@ If you encounter **peer dependency conflicts**, use the `overrides` field in you
 
 ```bash
 npm install \
-"@fortawesome/fontawesome-svg-core@^6.6.0" \
-"@fortawesome/free-brands-svg-icons@^6.6.0" \
-"@fortawesome/free-solid-svg-icons@^6.6.0" \
-"@fortawesome/vue-fontawesome@^0.2.2" \
-"@mediapipe/selfie_segmentation@0.1.1675465747" \
-"bootstrap@^5.3.3" \
-"mediasoup-client@^3.16.0" \
-"vue@^19.0.0" \
-"vue-dom@^19.0.0" \
-"socket.io-client@4.8.0" \
-"universal-cookie@^7.2.0"
+"@fortawesome/fontawesome-svg-core@^6.6.0 || ^7.0.0" \
+"@fortawesome/free-brands-svg-icons@^6.6.0 || ^7.0.0" \
+"@fortawesome/free-solid-svg-icons@^6.6.0 || ^7.0.0" \
+"@fortawesome/vue-fontawesome@^3.1.0" \
+"mediasoup-client@^3.20.0" \
+"socket.io-client@^4.8.0" \
+"vue@^3.4.0 || ^3.5.0"
 ```
 
 - **Why This Is Important:**  
@@ -810,17 +806,13 @@ npm install \
 2. Look for the `peerDependencies` section:
    ```json
    "peerDependencies": {
-   "@fortawesome/fontawesome-svg-core": "^6.6.0",
-    "@fortawesome/free-brands-svg-icons": "^6.6.0",
-    "@fortawesome/free-solid-svg-icons": "^6.6.0",
-    "@fortawesome/vue-fontawesome": "^0.2.2",
-    "@mediapipe/selfie_segmentation": "0.1.1675465747",
-    "bootstrap": "^5.3.3",
-    "mediasoup-client": "^3.16.0",
-    "vue": "^19.0.0",
-    "vue-dom": "^19.0.0",
-    "socket.io-client": "4.8.0",
-    "universal-cookie": "^7.2.0"
+     "@fortawesome/fontawesome-svg-core": "^6.6.0 || ^7.0.0",
+     "@fortawesome/free-brands-svg-icons": "^6.6.0 || ^7.0.0",
+     "@fortawesome/free-solid-svg-icons": "^6.6.0 || ^7.0.0",
+     "@fortawesome/vue-fontawesome": "^3.1.0",
+     "mediasoup-client": "^3.20.0",
+     "socket.io-client": "^4.8.0",
+     "vue": "^3.4.0 || ^3.5.0"
    }
    ```
 

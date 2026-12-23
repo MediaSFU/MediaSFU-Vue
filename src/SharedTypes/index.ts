@@ -1,5 +1,6 @@
 import type { Socket } from 'socket.io-client';
 import type { types as MediasoupClientTypes } from 'mediasoup-client';
+import type { SignAssistCreateResult, SignAssistRequest } from 'mediasfu-shared';
 
 type Consumer = MediasoupClientTypes.Consumer;
 type DtlsParameters = MediasoupClientTypes.DtlsParameters;
@@ -384,6 +385,18 @@ export interface CreateMediaSFURoomOptions {
   regionStrict?: boolean;
   /** Turn the room's waiting room on: participants wait until the host admits them. Default false. */
   waitRoom?: boolean;
+  /**
+   * Ask for the sign-language assistant in this room (MediaSFU Cloud, production API key). `true` reads the creating
+   * user's signing; an object picks who is read and what the assistant adds. Billed per started minute from the
+   * account's sign credit only. Without enough credit the create is refused (`code: 'SIGN_CREDITS_REQUIRED'`) unless
+   * `required: false`, in which case the room opens and `signAssist.state` is `'refused'` with the reason.
+   */
+  signAssist?: SignAssistRequest;
+  /**
+   * Fields to send beside the typed ones, for server fields this SDK does not type yet. Typed fields that are set win;
+   * `action`, `userName`, `meetingID` and the credentials can never be set here. The server validates them.
+   */
+  extra?: Record<string, unknown>;
 }
 
 export interface JoinMediaSFURoomOptions {
@@ -391,6 +404,8 @@ export interface JoinMediaSFURoomOptions {
   meetingID: string;
   userName: string;
   secureCode?: string;
+  /** Fields to send beside the typed ones (see `CreateMediaSFURoomOptions.extra`). */
+  extra?: Record<string, unknown>;
 }
 
 export interface ResponseJoinLocalRoom {
@@ -702,16 +717,24 @@ export interface CreateJoinRoomResponse {
   link: string;
   secret: string;
   success: boolean;
+  /** The sign-language assistant's state, when the create asked for `signAssist`. */
+  signAssist?: SignAssistCreateResult;
 }
 
 export interface CreateJoinRoomError {
   error: string;
   success?: boolean;
+  /** The server's refusal code, when it sent one (for example `SIGN_CREDITS_REQUIRED`). */
+  code?: string;
+  /** The HTTP status of a refused request. */
+  status?: number;
 }
 
 export interface CreateJoinRoomResult {
   data: CreateJoinRoomResponse | CreateJoinRoomError | null;
   success: boolean;
+  /** The server's whole JSON reply, as received, on success and on refusal. Absent when it was not a JSON object. */
+  raw?: Record<string, unknown>;
 }
 
 export type CreateJoinRoomType = (options: {

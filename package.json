@@ -1,6 +1,6 @@
 {
   "name": "mediasfu-vue",
-  "version": "1.6.0",
+  "version": "1.8.0",
   "private": false,
   "type": "module",
   "publishConfig": {
@@ -40,7 +40,7 @@
     "preview": "vite preview",
     "lint": "eslint . --ext .ts,.vue",
     "lint:fix": "eslint . --ext .ts,.vue --fix",
-    "prepack": "npm run build:lib"
+    "prepack": "npm run build:lib && node tests/backgroundBlurPackage.test.cjs"
   },
   "keywords": [
     "mediasfu",
@@ -97,14 +97,14 @@
     "@fortawesome/free-brands-svg-icons": "^6.6.0 || ^7.0.0",
     "@fortawesome/free-solid-svg-icons": "^6.6.0 || ^7.0.0",
     "@fortawesome/vue-fontawesome": "^3.1.0",
-    "@mediapipe/selfie_segmentation": "^0.1.1675465747",
     "mediasoup-client": "^3.20.0",
     "socket.io-client": "^4.8.0",
     "vue": "^3.4.0 || ^3.5.0"
   },
   "dependencies": {
+    "@mediapipe/selfie_segmentation": "^0.1.1675465747",
     "bootstrap": "^5.3.8",
-    "mediasfu-shared": "^1.6.0",
+    "mediasfu-shared": "^1.8.0",
     "universal-cookie": "^8.0.1"
   },
   "devDependencies": {
@@ -113,7 +113,6 @@
     "@fortawesome/free-brands-svg-icons": "^7.1.0",
     "@fortawesome/free-solid-svg-icons": "^7.1.0",
     "@fortawesome/vue-fontawesome": "^3.1.2",
-    "@mediapipe/selfie_segmentation": "^0.1.1675465747",
     "@types/node": "^24.6.0",
     "@vitejs/plugin-vue": "^6.0.1",
     "@vue/tsconfig": "^0.8.1",

@@ -1,5 +1,5 @@
 // TURN relay fallback (turn-relay-v1, Nov 2026): the transport functions the Vue components import from
-// mediasfu-shared. Run: node tests/relayFallback.test.cjs   (needs mediasfu-shared >= 1.5.1 in node_modules)
+// mediasfu-shared. Run: node tests/relayFallback.test.cjs   (needs mediasfu-shared >= 1.6.1 in node_modules)
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { signalNewConsumerTransport, createSendTransport } = require('mediasfu-shared');
@@ -32,10 +32,15 @@ const flush = async (n = 40) => { for (let i = 0; i < n; i++) await Promise.reso
 
 const servers = [{ urls: ['turns:turn-ca.mediasfu.com:443?transport=tcp'], username: '1:x', credential: 'c' }];
 const plain = (value) => (value === undefined ? value : JSON.parse(JSON.stringify(value)));
-function fakeTransport(id) {
+function fakeTransport(id, handlerName) {
   const transport = new EventEmitter();
   Object.assign(transport, { id, closed: false, connectionState: 'new', observer: new EventEmitter(), restarts: [], servers: [] });
   transport.updateIceServers = async (options) => { transport.servers.push(options); };
+  if (handlerName) {
+    transport.handler = { name: handlerName, _pc: { getConfiguration() { return {}; }, setConfiguration() {} } };
+    // mediasoup-client's Firefox handlers always throw here ("Firefox does not implement pc.setConfiguration()").
+    if (/^firefox/i.test(handlerName)) transport.updateIceServers = async (options) => { transport.servers.push(options); throw new Error('UnsupportedError: not supported'); };
+  }
   transport.restartIce = async (options) => { transport.restarts.push(options); };
   transport.close = () => { transport.closed = true; };
   transport.getStats = async () => new Map();
@@ -54,13 +59,13 @@ function mediaSocket(answer) {
 }
 const setState = (t, s) => { t.connectionState = s; t.emit('connectionstatechange', s); };
 
-async function consume(answer) {
+async function consume(answer, handlerName) {
   const created = [];
-  const transport = fakeTransport('recv-1');
+  const transport = fakeTransport('recv-1', handlerName);
   const nsock = mediaSocket(answer);
   const alerts = [];
   const parameters = {
-    device: { createRecvTransport: (options) => { created.push(options); return transport; } },
+    device: { handlerName, createRecvTransport: (options) => { created.push(options); return transport; } },
     consumingTransports: [], lock_screen: false, updateConsumingTransports() {},
     connectRecvTransport: async () => {}, reorderStreams: async () => {}, showAlert: (a) => alerts.push(a),
   };
@@ -69,14 +74,14 @@ async function consume(answer) {
   await flush();
   return { created, transport, nsock, alerts };
 }
-async function send(answer) {
+async function send(answer, handlerName) {
   const created = [];
-  const transport = fakeTransport('send-1');
+  const transport = fakeTransport('send-1', handlerName);
   const socket = mediaSocket(answer);
   const alerts = [];
   const parameters = {
     islevel: '1', member: 'm', socket,
-    device: { loaded: true, createSendTransport: (options) => { created.push(options); return transport; } },
+    device: { loaded: true, handlerName, createSendTransport: (options) => { created.push(options); return transport; } },
     transportCreated: false, producerTransport: null,
     updateProducerTransport(t) { parameters.producerTransport = t; },
     updateTransportCreated(v) { parameters.transportCreated = v; },
@@ -137,6 +142,28 @@ test('a send transport that never connects shows the blocked-network message onc
     assert.deepEqual(run.socket.reports.map((r) => r.phase), ['unavailable', 'blocked']);
     assert.equal(run.alerts.length, 1);
     assert.match(run.alerts[0].message, /Your network is blocking the call connection/);
+  } finally { clock.restore(); }
+});
+
+test('Firefox: fallback mode gives the relay at creation and never calls updateIceServers; Chrome is unchanged', async () => {
+  for (const run of [consume, send]) {
+    const firefox = await run({ params, iceServers: servers, iceRelayMode: 'fallback', iceRelayAfterMs: 8000 }, 'Firefox120');
+    assert.deepEqual(plain(firefox.created[0].iceServers), servers);
+    const chrome = await run({ params, iceServers: servers, iceRelayMode: 'fallback', iceRelayAfterMs: 8000 }, 'Chrome111');
+    assert.equal(chrome.created[0].iceServers, undefined);
+  }
+  const clock = useFakeClock();
+  try {
+    const run = await consume({ params, iceServers: servers, iceRelayMode: 'fallback', iceRelayAfterMs: 8000 }, 'Firefox120');
+    setState(run.transport, 'connecting');
+    clock.advance(8000);
+    await flush();
+    clock.advance(12000);
+    await flush();
+    assert.equal(run.nsock.relayRestarts.length, 0, 'no relay restart is asked of the server');
+    assert.equal(run.transport.servers.length, 0, 'updateIceServers is never called');
+    assert.deepEqual(run.nsock.reports.map((r) => r.phase), ['blocked']);
+    assert.equal(run.alerts.length, 1);
   } finally { clock.restore(); }
 });
 

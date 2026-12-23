@@ -149,8 +149,8 @@ import { computed, defineComponent, defineOptions, h, isVNode, nextTick, onMount
 import type { CSSProperties, PropType, VNodeChild } from 'vue'
 import { faTimes } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import SelfieSegmentationModule from '@mediapipe/selfie_segmentation'
 import type { SelfieSegmentation as SelfieSegmentationInstance } from '@mediapipe/selfie_segmentation'
+import { loadSelfieSegmentation } from '../../methods/utils/loadSelfieSegmentation'
 import {
   compositeVirtualBackgroundFrame,
   DEFAULT_BACKGROUND_BLUR_PIXELS,
@@ -161,8 +161,6 @@ import {
   startVirtualBackgroundFrameLoop,
 } from 'mediasfu-shared'
 import type { BackgroundModalProps } from '../../types/background'
-
-const { SelfieSegmentation } = SelfieSegmentationModule
 
 interface SegmentationResults {
   segmentationMask: HTMLCanvasElement | HTMLVideoElement | HTMLImageElement | ImageBitmap
@@ -638,8 +636,12 @@ const removeBackground = (img: HTMLImageElement) => {
   ctx.drawImage(img, 0, 0)
 }
 
-const preloadModel = async () => {
-  const segmentation = new SelfieSegmentation({
+// Opening the modal and picking a background can both ask before the library has arrived: share one model.
+let loadingModel: Promise<SelfieSegmentationInstance> | null = null
+
+const createModel = async () => {
+  const SelfieSegmentationClass = await loadSelfieSegmentation()
+  const segmentation = new SelfieSegmentationClass({
     locateFile: (file: string) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`,
   })
 
@@ -649,6 +651,14 @@ const preloadModel = async () => {
   })
 
   await segmentation.initialize()
+  return segmentation
+}
+
+const preloadModel = async () => {
+  loadingModel ??= createModel().finally(() => {
+    loadingModel = null
+  })
+  const segmentation = await loadingModel
   selfieSegmentation.value = segmentation
   props.parameters.updateSelfieSegmentation?.(segmentation)
 }
@@ -730,14 +740,6 @@ const selfieSegmentationPreview = async (doSegmentation: boolean) => {
   }
 
   if (doSegmentation) {
-    if (!selfieSegmentation.value) {
-      try {
-        await preloadModel()
-      } catch {
-        console.log('Error preloading model:')
-      }
-    }
-
     try {
       selfieSegmentation.value?.onResults(onResults)
     } catch {
@@ -931,7 +933,23 @@ const applyBackground = async () => {
   videoPreviewRef.value?.classList.remove('d-none')
   backgroundCanvasRef.value?.classList.add('d-none')
 
-  const doSegmentation = !!selectedImage.value
+  let doSegmentation = !!selectedImage.value
+  if (doSegmentation && !selfieSegmentation.value) {
+    await preloadModel().catch(() => console.log('Error preloading model:'))
+    // Closed while it loaded: do not turn a camera on behind a closed screen.
+    if (!props.isVisible && !props.parameters.videoAlreadyOn) {
+      hideLoading()
+      return
+    }
+    if (!selfieSegmentation.value) {
+      // Without the model there is no picture to send: keep the camera on, with no background.
+      doSegmentation = false
+      props.parameters.showAlert?.({
+        message: 'The background could not load. Your camera will show without it.',
+        type: 'danger',
+      })
+    }
+  }
   pauseSegmentation.value = false
   props.parameters.updatePauseSegmentation?.(false)
   await selfieSegmentationPreview(doSegmentation)
