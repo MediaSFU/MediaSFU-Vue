@@ -8,6 +8,7 @@
 - **You are told why a room did not start.** `@pre-join-error` (or `:on-pre-join-error`) says what went wrong when a room could not be created or joined. Before, an app without our form got no message at all. Without a listener, the reason goes to the console.
 - **You are told when the call is over.** `@room-ended` (or `:on-room-ended`) runs once when this person is out of the room: they left, were removed, or the room ended.
 - **Clear hints while you build.** The console now says when the API key is missing or still a placeholder, when a room without our form was given nothing to start, and when the first page does not match the options.
+- **Every create is its own room.** Two hosts with the same name who start a room in the same minute no longer land in one room. When the connection drops before the answer arrives, trying again gives you the room that was already made, not a second one. For retries of your own, `createRoomOnMediaSFU` takes an optional `idempotencyKey`: the same key returns the same room for 24 hours.
 - Requires `mediasfu-shared` 1.9.0.
 
 ## 1.8.0 — 2026-12-11
