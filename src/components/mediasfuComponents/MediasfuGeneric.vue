@@ -145,7 +145,7 @@
     <!-- Pre-join Page -->
     <component
       :is="prejoinComponent"
-      v-else-if="!validated"
+      v-else-if="!validated && !staysOut"
       :parameters="prejoinParameters"
       :credentials="credentials"
       :local-link="localLink"
@@ -1585,7 +1585,12 @@ const addVideosGridOverride = resolveFunction('addVideosGrid', addVideosGrid);
 
 // Validated state
 const validated = ref<boolean>(props.useLocalUIMode);
+// Back from a room, a page without our screens must not start by itself: that would create another room, and bill it.
+// An app that only joins and doesn't listen for the end keeps coming back in, as before.
+const staysOut = ref(false);
 watch(validated, (inRoom, wasInRoom) => {
+  staysOut.value = !inRoom && Boolean(wasInRoom) && !props.returnUI
+    && (Boolean(props.onRoomEnded) || props.noUIPreJoinOptions?.action === 'create');
   if (wasInRoom && !inRoom) props.onRoomEnded?.();
 });
 
@@ -7065,9 +7070,10 @@ async function connect_Socket(
         await sessionReplaced({ data, showAlert });
       });
 
-      socketDefault.on('disconnect', async () => {
+      socketDefault.on('disconnect', async (reason?: string) => {
         await disconnect({
-          showAlert,
+          // Left, or ended by the host: the app was told by onRoomEnded. A lost connection still gets the message.
+          showAlert: props.onRoomEnded && reason?.startsWith('io ') ? undefined : showAlert,
           redirectURL: redirectURL.value,
           onWeb: true,
           updateValidated: (value: boolean) => (validated.value = value),
