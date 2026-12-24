@@ -56,14 +56,17 @@ describe.each([['modern', ModernMediasfuGeneric], ['classic', MediasfuGeneric]] 
 const connected = async (Room: any, props: object, answer: () => Promise<any>) => {
   server.join = answer;
   const listeners: Record<string, Array<(data?: any) => unknown>> = {};
-  const socket: any = { id: 's1', connected: true, emit() {}, on: (name: string, run: any) => { (listeners[name] ??= []).push(run); }, off() {}, removeAllListeners() { for (const name of Object.keys(listeners)) delete listeners[name]; }, disconnect() { socket.connected = false; } };
+  const socket: any = { id: 's1', connected: true, emit: (...said: any[]) => { const reply = said[said.length - 1]; if (typeof reply === 'function') reply({ messages_: [] }); }, on: (name: string, run: any) => { (listeners[name] ??= []).push(run); }, off() {}, removeAllListeners() { for (const name of Object.keys(listeners)) delete listeners[name]; }, disconnect() { socket.connected = false; } };
   let starts = 0;
   const Start = defineComponent({ props: ['parameters'], setup(given: any) {
     onMounted(() => {
       starts += 1;
       if (starts > 1) return;
-      given.parameters.updateSocket(socket); given.parameters.updateLink('https://x.mediasfu.com/meet/p1'); given.parameters.updateRoomName('p1');
-      given.parameters.updateMember('ava'); given.parameters.updateApiToken('t'); given.parameters.updateValidated(true);
+      // After the room itself is on the page, as with every real server. Set at once, the room would connect twice.
+      setTimeout(() => {
+        given.parameters.updateSocket(socket); given.parameters.updateLink('https://x.mediasfu.com/meet/p1'); given.parameters.updateRoomName('p1');
+        given.parameters.updateMember('ava'); given.parameters.updateApiToken('t'); given.parameters.updateValidated(true);
+      }, 60);
     });
     return () => h('p', { id: 'first' }, 'first page');
   } });
@@ -128,7 +131,38 @@ describe('the end of a call', () => {
     await until(() => call.listeners.disconnect);
     await call.say('disconnect', 'io client disconnect');
     await until(reloads);
+    // Everything of this room has to be over before the next test counts.
+    await wait(700);
     expect(reloads()).toBe(1);
+  });
+});
+
+describe('the app takes the room off the page while the connection is lost', () => {
+  const leave = async (state: object, props: object = { leaveOnUnmount: true }) => {
+    let bag: any; const ended = vi.fn();
+    const call = await connected(ModernMediasfuGeneric, { ...props, onRoomEnded: ended, sourceParameters: {}, updateSourceParameters: (next: any) => { bag = next; } }, inRoom);
+    await until(() => bag?.validated && call.listeners.disconnect);
+    const told: string[] = []; const { removeAllListeners } = call.socket;
+    Object.assign(call.socket, state, { removeAllListeners: () => { told.push('listeners off'); removeAllListeners(); }, disconnect: () => { told.push('disconnect'); call.socket.connected = false; } });
+    const tracks = [vi.fn(), vi.fn()]; const close = vi.fn();
+    bag.updateLocalStreamAudio({ getTracks: () => [{ stop: tracks[0] }] }); bag.updateLocalStreamVideo({ getTracks: () => [{ stop: tracks[1] }] });
+    bag.updateProducerTransport({ closed: false, close });
+    page!.unmount(); page = undefined;
+    const stoppedAtOnce = tracks.every((stop) => stop.mock.calls.length > 0);
+    await wait(700);
+    expect(ended).not.toHaveBeenCalled();
+    expect(loud.filter((said) => /navigation/i.test(said))).toEqual([]);
+    return { told, stoppedAtOnce, transports: close.mock.calls.length };
+  };
+  test('it is trying again: microphone, camera and transports stop, and the socket never comes back', async () => {
+    // socket.io: `active` stays true while it tries again.
+    expect(await leave({ connected: false, active: true })).toEqual({ told: ['listeners off', 'disconnect'], stoppedAtOnce: true, transports: 1 });
+  });
+  test('it was closed for good: there is nothing left to do', async () => {
+    expect((await leave({ connected: false, active: false })).told).toEqual([]);
+  });
+  test('without the option nothing changes', async () => {
+    expect(await leave({ connected: false, active: true }, {})).toEqual({ told: [], stoppedAtOnce: false, transports: 0 });
   });
 });
 

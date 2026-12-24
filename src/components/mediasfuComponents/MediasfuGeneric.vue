@@ -1637,6 +1637,13 @@ const closeSocket = (open: MediaSFUSocket | null | undefined) => {
   open?.disconnect?.();
 };
 
+/**
+ * A socket that is open, or that lost its connection and is trying again: it would bring the person back into the room.
+ * Demo mode has no real socket, and one that was closed for good has nothing left to close.
+ */
+const canComeBack = (open: MediaSFUSocket | null | undefined): boolean =>
+  typeof open?.disconnect === 'function' && (open as { active?: boolean }).active !== false;
+
 // With `leaveOnUnmount`, what arrives after the app took the room off the page is closed at once.
 let offThePage = false;
 const isGone = () => offThePage && props.leaveOnUnmount === true;
@@ -8199,9 +8206,11 @@ watch(validated, (inRoom) => {
 onBeforeUnmount(() => {
   stopStartTimer();
   offThePage = true;
-  if (props.leaveOnUnmount && (socket.value?.connected || localSocket.value?.connected)) {
+  if (props.leaveOnUnmount && (canComeBack(socket.value) || canComeBack(localSocket.value))) {
     // Microphone and camera go off now, not after the connections have closed.
     resetRuntimeArtifacts();
+    closeSocket(socket.value);
+    closeSocket(localSocket.value);
     closeAndReset().catch(() => undefined);
   }
   sourcePublishActive = false;
