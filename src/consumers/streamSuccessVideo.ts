@@ -1,3 +1,4 @@
+import { isDemo, isGivenUp, notSent, waitForDevice, wasSent } from 'mediasfu-shared';
 import type { types as MediasoupClientTypes } from 'mediasoup-client';
 import type { Socket } from 'socket.io-client';
 import type {
@@ -186,7 +187,13 @@ export const streamSuccessVideo: StreamSuccessVideoType = async ({
     allowed = true;
     updateAllowed(allowed);
 
+    let sent = true;
+    let told = false;
+    const cameraTrack = localStream.getVideoTracks()[0];
     try {
+      // Before the join is finished there is no device yet, and the codec comes from it.
+      device = device ?? (await waitForDevice(parameters, 'video', cameraTrack)) ?? null;
+
       if (islevel === '2') {
         params = shared || shareScreenStarted ? vParams : hParams;
         videoParamse = { ...params };
@@ -223,13 +230,16 @@ export const streamSuccessVideo: StreamSuccessVideoType = async ({
         updateAutoClickBackground(true);
         updateIsBackgroundModalVisible(true);
         await sleep({ ms: 500 });
+      } else if (isDemo(parameters)) {
+        // The demo mode without a server: nothing is sent.
       } else if (!transportCreated) {
         try {
-          await createSendTransport({
+          sent = await wasSent(createSendTransport({
             parameters: { ...parameters, videoParams },
             option: 'video',
-          });
+          }));
         } catch {
+          sent = false;
           // Handle error silently
         }
       } else {
@@ -245,11 +255,21 @@ export const streamSuccessVideo: StreamSuccessVideoType = async ({
         });
       }
     } catch (error) {
+      sent = false;
+      told = true;
       showAlert?.({
         message: (error as Error).message,
         type: 'danger',
         duration: 3000,
       });
+    }
+
+    if (!sent) {
+      // Shown as on only when it is really sent. The flags stay as they are, so the next tap starts again.
+      if (isGivenUp(cameraTrack)) return;
+      updateVideoAlreadyOn(false);
+      notSent({ kind: 'video', track: cameraTrack, stream: localStream, told, showAlert });
+      return;
     }
 
     videoAlreadyOn = true;
