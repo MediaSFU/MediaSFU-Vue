@@ -228,7 +228,8 @@ as the host.
 page reloads after a call. `:reload-on-exit="false"` keeps your app where it is. `MediasfuRoom` never reloads the page.
 
 When your app takes `MediasfuRoom` (or the `engine` of your own screens) off the page, the person leaves the call:
-microphone, camera and connection stop. For `ModernMediasfuGeneric`, turn it on with `leave-on-unmount`.
+microphone, camera and connection stop, and the others see it at once. A host who leaves this way does not end the room.
+For `ModernMediasfuGeneric`, turn it on with `leave-on-unmount`.
 
 ### Skip the join form
 

@@ -943,7 +943,7 @@ import { streamSuccessAudio } from 'mediasfu-shared';
 import { streamSuccessScreen } from 'mediasfu-shared';
 import { streamSuccessAudioSwitch } from 'mediasfu-shared';
 import { checkPermission } from 'mediasfu-shared';
-import { getRoomReadiness, reportPreJoinError } from 'mediasfu-shared';
+import { confirmExit, getRoomReadiness, reportPreJoinError } from 'mediasfu-shared';
 import { JOIN_FAILED, joinReason } from '../../methods/utils/joinReason';
 import { checkRoomConfig, withoutHidden } from '../../modern/mediasfu_components/roomConfig';
 import type { RoomConfig } from '../../modern/mediasfu_components/roomConfig';
@@ -8208,6 +8208,17 @@ onBeforeUnmount(() => {
   stopStartTimer();
   offThePage = true;
   if (props.leaveOnUnmount && (canComeBack(socket.value) || canComeBack(localSocket.value))) {
+    if (socket.value?.connected && validated.value) {
+      // On purpose, so the others see it now: the server keeps the place of somebody who only drops out. A host leaves, too,
+      // and does not end the room for everyone.
+      confirmExit({
+        socket: socket.value,
+        localSocket: localSocket.value ?? undefined,
+        member: member.value,
+        roomName: roomName.value,
+        endRoomOnHostExit: false,
+      }).catch(() => undefined);
+    }
     // Microphone and camera go off now, not after the connections have closed.
     resetRuntimeArtifacts();
     closeSocket(socket.value);

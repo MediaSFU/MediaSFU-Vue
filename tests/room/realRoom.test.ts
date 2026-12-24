@@ -144,13 +144,13 @@ describe('the end of a call', () => {
   });
 });
 
-describe('the app takes the room off the page while the connection is lost', () => {
+describe('the app takes the room off the page', () => {
   const leave = async (state: object, props: object = { leaveOnUnmount: true }) => {
     let bag: any; const ended = vi.fn();
     const call = await connected(ModernMediasfuGeneric, { ...props, onRoomEnded: ended, sourceParameters: {}, updateSourceParameters: (next: any) => { bag = next; } }, inRoom);
     await until(() => bag?.validated && call.listeners.disconnect);
     const told: string[] = []; const { removeAllListeners } = call.socket;
-    Object.assign(call.socket, state, { removeAllListeners: () => { told.push('listeners off'); removeAllListeners(); }, disconnect: () => { told.push('disconnect'); call.socket.connected = false; } });
+    Object.assign(call.socket, state, { emit: (name: string, said: any) => { if (name === 'disconnectUser') told.push(`${said.member} leaves ${said.roomName}, ${said.endRoomOnHostExit ? 'the room ends' : 'the room goes on'}`); }, removeAllListeners: () => { told.push('listeners off'); removeAllListeners(); }, disconnect: () => { told.push('disconnect'); call.socket.connected = false; } });
     const tracks = [vi.fn(), vi.fn()]; const close = vi.fn();
     bag.updateLocalStreamAudio({ getTracks: () => [{ stop: tracks[0] }] }); bag.updateLocalStreamVideo({ getTracks: () => [{ stop: tracks[1] }] });
     bag.updateProducerTransport({ closed: false, close });
@@ -161,14 +161,18 @@ describe('the app takes the room off the page while the connection is lost', () 
     expect(loud.filter((said) => /navigation/i.test(said))).toEqual([]);
     return { told, stoppedAtOnce, transports: close.mock.calls.length };
   };
-  test('it is trying again: microphone, camera and transports stop, and the socket never comes back', async () => {
+  test('the server is told first, so the others see it at once, and a host does not end the room', async () => {
+    expect(await leave({ connected: true, active: true })).toEqual({ told: ['ava leaves p1, the room goes on', 'listeners off', 'disconnect'], stoppedAtOnce: true, transports: 1 });
+  });
+  test('the connection is lost and tried again: microphone, camera and transports stop, and the socket never comes back', async () => {
     // socket.io: `active` stays true while it tries again.
     expect(await leave({ connected: false, active: true })).toEqual({ told: ['listeners off', 'disconnect'], stoppedAtOnce: true, transports: 1 });
   });
-  test('it was closed for good: there is nothing left to do', async () => {
+  test('the connection was closed for good: there is nothing left to do', async () => {
     expect((await leave({ connected: false, active: false })).told).toEqual([]);
   });
   test('without the option nothing changes', async () => {
+    expect(await leave({ connected: true, active: true }, {})).toEqual({ told: [], stoppedAtOnce: false, transports: 0 });
     expect(await leave({ connected: false, active: true }, {})).toEqual({ told: [], stoppedAtOnce: false, transports: 0 });
   });
 });
