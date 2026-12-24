@@ -379,7 +379,7 @@ const defaultPrimaryButtonProps: ButtonHTMLAttributes = {
     paddingInline: '16px',
     background:
       'linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%)',
-    color: 'var(--ms-modern-text-primary)',
+    color: 'var(--ms-room-on-accent, var(--ms-modern-text-primary))',
     fontFamily: 'var(--ms-modern-font-family)',
     fontWeight: 700,
     boxShadow: 'var(--ms-modern-shadow-soft)',
@@ -1016,7 +1016,7 @@ const mergedProps = computed(() => ({
   flex: 1;
   border: none;
   background: linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%);
-  color: var(--ms-modern-text-primary);
+  color: var(--ms-room-on-accent, var(--ms-modern-text-primary));
 }
 
 :deep(.ms-modern-poll-modal__primary-button:disabled) {

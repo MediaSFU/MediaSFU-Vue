@@ -252,7 +252,7 @@ const mergedProps = computed(() => ({
   height: 34px;
   border-radius: 12px;
   background: linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%);
-  color: var(--ms-modern-text-primary);
+  color: var(--ms-room-on-accent, var(--ms-modern-text-primary));
   box-shadow: var(--ms-modern-shadow-soft);
 }
 

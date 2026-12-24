@@ -168,6 +168,8 @@ function joinClassNames(...classes: Array<string | undefined | null | false>): s
  * @property {(options: ButtonContentRenderOptions) => VNodeChild} [renderContent] - Custom renderer for button content
  */
 export interface Button {
+  /** What the button is for. `config.hide` finds it by this. */
+  part?: string;
   name?: string;
   icon?: IconDefinition;
   alternateIcon?: IconDefinition;

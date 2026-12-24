@@ -26,7 +26,7 @@ const resolvedShowSpinner = computed(() => props.showSpinner ?? true);
 
 const defaultContainerProps: HTMLAttributes = {
   style: {
-    background: 'rgba(2, 8, 23, 0.74)',
+    background: 'rgba(var(--ms-room-page, 2, 8, 23), 0.74)',
     backdropFilter: 'blur(4px)',
     WebkitBackdropFilter: 'blur(4px)',
   },
@@ -41,7 +41,7 @@ const defaultContentProps = computed<HTMLAttributes>(() => ({
     borderRadius: '22px',
     border: '1px solid rgba(148, 163, 184, 0.14)',
     background:
-      'linear-gradient(180deg, rgba(15, 27, 49, 0.97) 0%, rgba(8, 17, 32, 0.99) 100%)',
+      'linear-gradient(180deg, rgba(var(--ms-room-surface, 15, 27, 49), 0.97) 0%, rgba(var(--ms-room-page, 8, 17, 32), 0.99) 100%)',
     boxShadow: '0 18px 30px rgba(2, 8, 23, 0.26)',
     color: 'var(--ms-modern-text-primary)',
     backdropFilter: 'blur(20px)',
@@ -79,7 +79,7 @@ const defaultTextProps = computed<HTMLAttributes>(() => ({
 
 const resolvedDisplayColor = computed(() => {
   if (!props.displayColor || props.displayColor === 'black') {
-    return 'var(--ms-modern-brand-primary)';
+    return 'var(--ms-room-accent-text, var(--ms-modern-brand-primary))';
   }
 
   return props.displayColor;
@@ -93,7 +93,7 @@ const resolvedSpinnerProps = computed<Record<string, unknown>>(() => {
     ...restSpinnerProps,
     style: {
       fontSize: '26px',
-      color: '#ffffff',
+      color: 'var(--ms-room-on-accent, #ffffff)',
       ...(typeof spinnerStyle === 'object' ? spinnerStyle as Record<string, unknown> : {}),
     },
   };

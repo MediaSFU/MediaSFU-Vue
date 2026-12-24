@@ -274,6 +274,9 @@ Every primary MediaSFU UI export—`MediasfuGeneric`, `ModernMediasfuGeneric`, `
 | `updateSourceParameters` | `(helpers) => void` | `undefined` | Receive the latest helper bundle so you can bridge MediaSFU logic into your own components. |
 | `returnUI` | `boolean` | `true` | When `false`, mount the logic only—a perfect stepping stone to a fully bespoke interface. |
 | `noUIPreJoinOptions` | `CreateMediaSFURoomOptions \| JoinMediaSFURoomOptions` | `undefined` | Feed pre-join data when `returnUI` is `false` and you want to bypass the on-screen wizard. |
+| `config` | `RoomConfig` | `undefined` | Logo, two colors, hidden buttons, dark or light, and whether the microphone and camera start on: `{ hide: ['record'], colors: { accent: '#0f766e' } }`. |
+| `reloadOnExit` | `boolean` | `true` | With our screens showing, the page reloads after a call. Set to `false` to stay in your app. |
+| `leaveOnUnmount` | `boolean` | `false` | Leave the call when your app takes the room off the page: microphone, camera and connections stop. |
 | `joinMediaSFURoom`, `createMediaSFURoom` | Functions | `undefined` | Inject your own networking layers for joining or creating rooms. |
 | `customComponent` | `CustomComponentType` | `undefined` | Replace the entire UI while retaining transports, sockets, and helpers. |
 | `customVideoCard`, `customAudioCard`, `customMiniCard` | Factories | `undefined` | Override participant card renders to add metadata, CTAs, or badges. |

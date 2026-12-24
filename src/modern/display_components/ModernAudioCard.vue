@@ -408,9 +408,9 @@ const defaultMiniCardProps = computed<Partial<MiniCardProps>>(() => ({
       height: '100%',
       borderRadius: '50%',
       background: 'linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%)',
-      border: '1px solid rgba(99, 102, 241, 0.4)',
+      border: '1px solid rgba(var(--ms-room-primary, 99, 102, 241), 0.4)',
       boxShadow: '0 4px 16px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.1)',
-      color: 'var(--ms-modern-text-primary)',
+      color: 'var(--ms-room-on-accent, var(--ms-modern-text-primary))',
     },
   },
 }));
@@ -454,8 +454,8 @@ const containerStyle = computed<CSSProperties>(() => ({
   borderRadius: '16px',
   background: resolvedBackgroundColor.value,
   boxShadow: showWaveformState.value
-    ? '0 0 0 2.5px rgba(34, 197, 94, 0.9), 0 18px 44px rgba(15, 23, 42, 0.28)'
-    : '0 18px 44px rgba(15, 23, 42, 0.28), 0 8px 18px rgba(15, 23, 42, 0.16)',
+    ? '0 0 0 2.5px rgba(34, 197, 94, 0.9), var(--ms-room-card-shadow, 0 18px 44px rgba(15, 23, 42, 0.28))'
+    : 'var(--ms-room-card-shadow, 0 18px 44px rgba(15, 23, 42, 0.28), 0 8px 18px rgba(15, 23, 42, 0.16))',
   transform: isMounted.value ? (isHovered.value ? 'scale(1.02)' : 'scale(1)') : 'scale(0.97)',
   opacity: isMounted.value ? 1 : 0,
   transition: 'transform 180ms ease, opacity 180ms ease, box-shadow 180ms ease',
@@ -511,7 +511,7 @@ const waveformRingBarStyle = (index: number, height: number): CSSProperties => (
 const glassOverlayStyle: CSSProperties = {
   position: 'absolute',
   inset: 0,
-  background: 'linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 52%)',
+  background: 'var(--ms-room-card-gloss, linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 52%))',
   pointerEvents: 'none',
 };
 
@@ -546,7 +546,7 @@ const nameStyle = computed<CSSProperties>(() => ({
   color: props.textColor,
   fontSize: '12.5px',
   fontWeight: 600,
-  textShadow: '0 1px 4px rgba(0,0,0,0.7)',
+  textShadow: 'var(--ms-room-name-shadow, 0 1px 4px rgba(0,0,0,0.7))',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',

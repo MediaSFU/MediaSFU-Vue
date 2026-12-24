@@ -180,7 +180,7 @@
         <!-- MainScreenComponent contains the main grid view and the minor grid view -->
         <component
           :is="MainScreen"
-          :container-width-fraction="containerWidthFraction"
+          :container-width-fraction="stageWidthFraction"
           :container-height-fraction="containerHeightFraction"
           :do-stack="true"
           :main-size="mainHeightWidth"
@@ -197,7 +197,7 @@
             :background-color="roomSurfaceBackgroundColor"
             :main-size="mainHeightWidth"
             :show-aspect="mainHeightWidth > 0"
-            :time-background-color="recordState"
+            :time-background-color="timerColor"
             :meeting-progress-time="meetingProgressTime"
             :timer-component="MeetingProgressTimerComponent"
             :stack-direction="isWideScreen ? 'row' : 'column'"
@@ -238,7 +238,7 @@
 
             <component
               :is="ControlButtonsTouch"
-              :buttons="controlBroadcastButtons"
+              :buttons="withoutHidden(controlBroadcastButtons, hidden)"
               position="right"
               location="bottom"
               direction="vertical"
@@ -248,7 +248,7 @@
             <!-- Button to launch recording modal -->
             <component
               :is="ControlButtonsTouch"
-              :buttons="recordButton"
+              :buttons="withoutHidden(recordButton, hidden)"
               direction="horizontal"
               :show-aspect="eventType === 'broadcast' && !showRecordButtons && canUseBroadcastMediaControls"
               location="bottom"
@@ -260,7 +260,7 @@
               :is="ControlButtonsTouch"
               :buttons="recordButtons"
               direction="horizontal"
-              :show-aspect="eventType === 'broadcast' && showRecordButtons && canUseBroadcastMediaControls"
+              :show-aspect="eventType === 'broadcast' && showRecordButtons && canUseBroadcastMediaControls && !hidden?.includes('record')"
               location="bottom"
               position="middle"
             />
@@ -280,7 +280,7 @@
             :width="componentSizes.otherWidth"
             :background-color="roomSurfaceBackgroundColor"
             :show-aspect="mainHeightWidth !== 100"
-            :time-background-color="recordState"
+            :time-background-color="timerColor"
             :show-timer="mainHeightWidth === 0"
             :meeting-progress-time="meetingProgressTime"
             :timer-component="MeetingProgressTimerComponent"
@@ -339,7 +339,7 @@
 
             <component
               :is="ControlButtonsTouch"
-              :buttons="controlChatButtons"
+              :buttons="withoutHidden(controlChatButtons, hidden)"
               position="right"
               location="bottom"
               direction="vertical"
@@ -415,7 +415,10 @@
                 &times;
               </button>
             </div>
-            <div class="mediasfu-modern-sidebar-content">
+            <div
+              class="mediasfu-modern-sidebar-content"
+              :class="{ 'mediasfu-modern-sidebar-content--inset': sidebarNeedsInset }"
+            >
               <SidebarContentRenderer />
             </div>
           </div>
@@ -455,7 +458,10 @@
                 &times;
               </button>
             </div>
-            <div class="mediasfu-modern-sidebar-content">
+            <div
+              class="mediasfu-modern-sidebar-content"
+              :class="{ 'mediasfu-modern-sidebar-content--inset': sidebarNeedsInset }"
+            >
               <SidebarContentRenderer />
             </div>
           </div>
@@ -477,7 +483,7 @@
       >
         <component
           :is="ControlButtons"
-          :buttons="controlButtons"
+          :buttons="withoutHidden(controlButtons, hidden)"
           :button-color="bottomControlButtonColor"
           :button-background-color="{ default: 'transparent', pressed: 'transparent' }"
           alignment="space-between"
@@ -499,8 +505,9 @@
         :is-visible="isMenuModalVisible"
         :on-close="() => updateIsMenuModalVisible(false)"
         :is-dark-mode="modernMenuDarkMode"
-        :on-toggle-theme="updateModernMenuDarkMode"
-        :custom-buttons="customMenuButtons"
+        :on-toggle-theme="hidden?.includes('theme') ? undefined : updateModernMenuDarkMode"
+        :custom-buttons="withoutHidden(customMenuButtons, hidden)"
+        v-bind="hidden?.includes('invite') ? { shareButtons: false } : {}"
         :room-name="roomName"
         :admin-passcode="adminPasscode"
         :islevel="islevel"
@@ -787,7 +794,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, h, defineComponent, markRaw, unref, type Component, type ComputedRef, type CSSProperties, type HTMLAttributes, type VNodeChild } from 'vue';
+import { ref, shallowRef, computed, provide, watch, onMounted, onBeforeUnmount, h, defineComponent, markRaw, unref, type Component, type ComputedRef, type CSSProperties, type HTMLAttributes, type VNodeChild } from 'vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import {
   faMicrophoneSlash,
@@ -936,6 +943,10 @@ import { streamSuccessAudio } from 'mediasfu-shared';
 import { streamSuccessScreen } from 'mediasfu-shared';
 import { streamSuccessAudioSwitch } from 'mediasfu-shared';
 import { checkPermission } from 'mediasfu-shared';
+import { getRoomReadiness, reportPreJoinError } from 'mediasfu-shared';
+import { checkRoomConfig, withoutHidden } from '../../modern/mediasfu_components/roomConfig';
+import type { RoomConfig } from '../../modern/mediasfu_components/roomConfig';
+import { ROOM_THEME, roomColorValues } from '../../modern/theme/roomColors';
 
 // More mediasfu functions (from shared)
 import { updateMiniCardsGrid } from 'mediasfu-shared';
@@ -1280,6 +1291,18 @@ export interface MediasfuGenericOptions {
 
   /** Called once when this person is out of the room: they left, were removed, or it ended. `@room-ended` works too. */
   onRoomEnded?: () => void;
+
+  /** With our screens showing, the page reloads after a call. Set to `false` to stay in your app. Default `true`. */
+  reloadOnExit?: boolean;
+
+  /**
+   * Leave the call when your app takes this component off the page: microphone, camera and connections stop. `onRoomEnded`
+   * does not run then. Default `false`: the call goes on until the page closes. `MediasfuRoom` and `useMediasfuRoom` always leave.
+   */
+  leaveOnUnmount?: boolean;
+
+  /** Logo, colors, hidden buttons, theme, and what is on at the start: `{ hide: ['record'], colors: { accent: '#0f766e' } }`. */
+  config?: RoomConfig;
   
   /**
    * Custom function for joining a MediaSFU room
@@ -1432,6 +1455,9 @@ const props = withDefaults(defineProps<MediasfuGenericOptions>(), {
   noUIPreJoinOptions: undefined,
   onPreJoinError: undefined,
   onRoomEnded: undefined,
+  reloadOnExit: true,
+  leaveOnUnmount: false,
+  config: undefined,
   joinMediaSFURoom: undefined,
   createMediaSFURoom: undefined,
   containerWidthFraction: 1,
@@ -1588,11 +1614,56 @@ const validated = ref<boolean>(props.useLocalUIMode);
 // Back from a room, a page without our screens must not start by itself: that would create another room, and bill it.
 // An app that only joins and doesn't listen for the end keeps coming back in, as before.
 const staysOut = ref(false);
+let joinFailure: string | null = null;
 watch(validated, (inRoom, wasInRoom) => {
+  const failure = joinFailure;
+  joinFailure = null;
   staysOut.value = !inRoom && Boolean(wasInRoom) && !props.returnUI
-    && (Boolean(props.onRoomEnded) || props.noUIPreJoinOptions?.action === 'create');
-  if (wasInRoom && !inRoom) props.onRoomEnded?.();
+    && (failure !== null || Boolean(props.onRoomEnded) || props.noUIPreJoinOptions?.action === 'create');
+  if (!wasInRoom || inRoom) return;
+  // Kept, the next join would take a refusal for this room.
+  roomData.value = null;
+  // This person never was in the room: that is a failed join, not the end of a call.
+  if (failure !== null) {
+    reportPreJoinError({ action: 'join', message: failure }, { returnUI: props.returnUI, onPreJoinError: props.onPreJoinError });
+  } else {
+    props.onRoomEnded?.();
+  }
 });
+
+/** Its listeners first, so that this is not told as the end of a call, too. */
+const closeSocket = (open: MediaSFUSocket | null | undefined) => {
+  open?.removeAllListeners?.();
+  open?.disconnect?.();
+};
+
+// With `leaveOnUnmount`, what arrives after the app took the room off the page is closed at once.
+let offThePage = false;
+const isGone = () => offThePage && props.leaveOnUnmount === true;
+const takeSocket = <Taken extends MediaSFUSocket | null>(value: Taken): Taken => {
+  if (isGone()) closeSocket(value);
+  return value;
+};
+const takeStream = (value: MediaStream | null): MediaStream | null => {
+  if (isGone()) stopMediaStreamTracks(value);
+  return value;
+};
+
+/**
+ * The media server refused or did not answer: the person is told, and the half-open room closes. An app that only joins and
+ * listens to neither event keeps what it had, or it would join again by itself.
+ */
+const closeFailedJoin = (message: string): boolean => {
+  const closes = props.onPreJoinError || props.onRoomEnded || (!props.returnUI && props.noUIPreJoinOptions?.action === 'create');
+  if (!closes || !validated.value || isGone()) return false;
+  joinFailure = message;
+  closeSocket(socket.value);
+  closeSocket(localSocket.value);
+  isLoadingModalVisible.value = false;
+  validated.value = false;
+  if (hasStandardUI.value) showAlert({ message, type: 'danger', duration: 5000 });
+  return true;
+};
 
 // Socket references
 // Socket.io clients carry private state. Keep them shallow so Vue does not
@@ -1642,7 +1713,7 @@ const participants = ref<Participant[]>(
   props.useSeed && props.seedData?.participants ? props.seedData?.participants : []
 );
 const filteredParticipants = ref<Participant[]>(participants.value);
-const participantsCounter = ref<number>(0);
+const participantsCounter = ref<number>(participants.value.length);
 const participantsFilter = ref<string>('');
 
 // Media and room details
@@ -1922,13 +1993,16 @@ const windowWidth = ref<number>(typeof window !== 'undefined' ? window.innerWidt
 const windowHeight = ref<number>(typeof window !== 'undefined' ? window.innerHeight : 0);
 const activeSidebarContent = ref<SidebarContentType>('none');
 const sidebarNavigationStack = ref<SidebarContentType[]>([]);
-const modernMenuDarkMode = ref<boolean>(true);
+const modernMenuDarkMode = ref<boolean>(props.config?.theme !== 'light');
+const roomLogo = computed(() => props.config?.logo ?? props.imgSrc);
+const hidden = computed(() => props.config?.hide);
+watch(() => props.config, checkRoomConfig, { immediate: true });
 
 const updateModernMenuDarkMode = (value: boolean) => {
   modernMenuDarkMode.value = value;
 };
 
-const sidebarThemeVars = computed<CSSProperties>(() => {
+const themeVars = computed<CSSProperties>(() => {
   if (modernMenuDarkMode.value) {
     return {
       '--ms-modern-page-background': '#081120',
@@ -1982,6 +2056,23 @@ const sidebarThemeVars = computed<CSSProperties>(() => {
   } as CSSProperties;
 });
 
+// The colors of `config` are set on this room only. A room without `config` keeps every value as it is.
+const sidebarThemeVars = computed<CSSProperties>(() =>
+  props.config
+    ? {
+        ...themeVars.value,
+        ...roomColorValues(props.config.colors, modernMenuDarkMode.value),
+        fontFamily: 'var(--ms-modern-font-family)',
+        accentColor: 'var(--ms-modern-brand-primary)',
+        colorScheme: modernMenuDarkMode.value ? 'dark' : 'light',
+      } as CSSProperties
+    : themeVars.value,
+);
+provide(ROOM_THEME, computed(() => (props.config ? sidebarThemeVars.value : undefined)));
+
+const onColor = computed(() => (props.config ? '#22c55e' : 'green'));
+const offColor = computed(() => (props.config ? '#ef4444' : 'red'));
+
 const shouldUseSidebar = computed(() => {
   const isLandscape = windowWidth.value > windowHeight.value;
   return validated.value && hasStandardUI.value && isLandscape && windowWidth.value >= 1200;
@@ -2002,7 +2093,7 @@ const roomSurfaceBackgroundColor = 'var(--ms-modern-page-background)';
 
 const getSidebarWidth = (screenWidth: number): number => {
   const calculatedWidth = screenWidth * 0.2;
-  if (calculatedWidth < 280) return 280;
+  if (calculatedWidth < 320) return 320;
   if (calculatedWidth > 420) return 420;
   return Math.floor(calculatedWidth);
 };
@@ -2014,6 +2105,16 @@ const sidebarWidth = computed(() =>
 );
 
 const isSidebarVisible = computed(() => shouldUseSidebar.value && activeSidebarContent.value !== 'none');
+// An open sidebar takes its width from the videos. Without this it would open beyond the right edge.
+const stageWidthFraction = computed(() =>
+  isSidebarVisible.value && windowWidth.value > 0
+    ? Math.max(props.containerWidthFraction - sidebarWidth.value / windowWidth.value, 0)
+    : props.containerWidthFraction
+);
+// These windows bring no space of their own to the edge; the others do.
+const sidebarNeedsInset = computed(() =>
+  ['displaySettings', 'waiting', 'polls', 'requests', 'recording', 'eventSettings'].includes(activeSidebarContent.value)
+);
 const isSidebarModalVisible = computed(() => hasStandardUI.value && !shouldUseSidebar.value && activeSidebarContent.value !== 'none');
 const shouldRouteToHostedSurface = computed(() =>
   hasStandardUI.value && (shouldUseSidebar.value || activeSidebarContent.value !== 'none')
@@ -2925,13 +3026,13 @@ const resolvedCustomComponent = computed<Component | undefined>(() =>
 const prejoinComponent = computed(() => props.PrejoinPage || PreJoinPageComponent.value);
 
 const prejoinParameters = computed(() => ({
-  imgSrc: props.imgSrc,
+  imgSrc: roomLogo.value,
   showAlert,
   updateIsLoadingModalVisible: (value: boolean) => (isLoadingModalVisible.value = value),
   connectSocket,
   connectLocalSocket,
-  updateSocket: (value: MediaSFUSocket) => (socket.value = value),
-  updateLocalSocket: (value: MediaSFUSocket | null) => (localSocket.value = value),
+  updateSocket: (value: MediaSFUSocket) => (socket.value = takeSocket(value)),
+  updateLocalSocket: (value: MediaSFUSocket | null) => (localSocket.value = takeSocket(value)),
   updateValidated: (value: boolean) => (validated.value = value),
   updateApiUserName: (value: string) => (apiUserName.value = value),
   updateApiToken: (value: string) => (apiToken.value = value),
@@ -4652,7 +4753,10 @@ const getAllParams = () => {
     updateParticipants,
     updateParticipantsCounter: (value: number) => (participantsCounter.value = value),
     updateParticipantsFilter: (value: string) => (participantsFilter.value = value),
-    updateConsume_sockets: (value: ConsumeSocket[]) => (consume_sockets.value = value),
+    updateConsume_sockets: (value: ConsumeSocket[]) => {
+      consume_sockets.value = value;
+      if (isGone()) void disconnectAllSockets(value);
+    },
     updateRtpCapabilities: (value: RtpCapabilities | null) => (rtpCapabilities.value = value),
     updateRoomRecvIPs: (value: string[]) => (roomRecvIPs.value = value),
     updateMeetingRoomParams: (value: MeetingRoomParams | null) => (meetingRoomParams.value = value),
@@ -4731,7 +4835,7 @@ const getAllParams = () => {
     updateAdminNameStream: (value: string) => (adminNameStream.value = value),
     updateYouYouStream: (value: (Participant | Stream)[]) => (youYouStream.value = value),
     updateYouYouStreamIDs: (value: string[]) => (youYouStreamIDs.value = value),
-    updateLocalStream: (value: MediaStream | null) => (localStream.value = value),
+    updateLocalStream: (value: MediaStream | null) => (localStream.value = takeStream(value)),
     updateRecordStarted: (value: boolean) => (recordStarted.value = value),
     updateRecordResumed: (value: boolean) => (recordResumed.value = value),
     updateRecordPaused: (value: boolean) => (recordPaused.value = value),
@@ -4740,7 +4844,7 @@ const getAllParams = () => {
     updateVideoRequestState: (value: string | null) => (videoRequestState.value = value),
     updateVideoRequestTime: (value: number) => (videoRequestTime.value = value),
     updateVideoAction: (value: boolean) => (videoAction.value = value),
-    updateLocalStreamVideo: (value: MediaStream | null) =>  { localStreamVideo.value = value; notifyMediaChanged('local-video'); },
+    updateLocalStreamVideo: (value: MediaStream | null) =>  { localStreamVideo.value = takeStream(value); notifyMediaChanged('local-video'); },
     updateUserDefaultVideoInputDevice: (value: string) => (userDefaultVideoInputDevice.value = value),
     updateCurrentFacingMode: (value: string) => (currentFacingMode.value = value),
     updatePrevFacingMode: (value: string) => (prevFacingMode.value = value),
@@ -4766,7 +4870,7 @@ const getAllParams = () => {
     updateOldSoundIds: (value: string[]) => (oldSoundIds.value = value),
     updatehostLabel: (value: string) => (hostLabel.value = value),
     updateMainScreenFilled: (value: boolean) => (mainScreenFilled.value = value),
-    updateLocalStreamScreen: (value: MediaStream | null) =>  { localStreamScreen.value = value; notifyMediaChanged('screen-share'); },
+    updateLocalStreamScreen: (value: MediaStream | null) =>  { localStreamScreen.value = takeStream(value); notifyMediaChanged('screen-share'); },
     updateScreenAlreadyOn: (value: boolean) => (screenAlreadyOn.value = value),
     updateChatAlreadyOn: (value: boolean) => (chatAlreadyOn.value = value),
     updateRedirectURL: (value: string) => (redirectURL.value = value),
@@ -4779,7 +4883,7 @@ const getAllParams = () => {
     updateMixed_alVideoStreams: (value: (Participant | Stream)[]) => (mixed_alVideoStreams.value = value),
     updateNon_alVideoStreams_muted: (value: Participant[]) => (non_alVideoStreams_muted.value = value),
     updatePaginatedStreams: (value: (Participant | Stream)[][]) => (paginatedStreams.value = value),
-    updateLocalStreamAudio: (value: MediaStream | null) =>  { localStreamAudio.value = value; notifyMediaChanged('local-audio'); },
+    updateLocalStreamAudio: (value: MediaStream | null) =>  { localStreamAudio.value = takeStream(value); notifyMediaChanged('local-audio'); },
     updateDefAudioID: (value: string) => (defAudioID.value = value),
     updateUserDefaultAudioInputDevice: (value: string) => (userDefaultAudioInputDevice.value = value),
     updateUserDefaultAudioOutputDevice: (value: string) => (userDefaultAudioOutputDevice.value = value),
@@ -5067,8 +5171,8 @@ const getAllParams = () => {
     updateIsScreenboardModalVisible,
     checkOrientation,
     updateDevice: (value: Device | null) => (device.value = value),
-    updateSocket: (value: MediaSFUSocket) => (socket.value = value),
-    updateLocalSocket: (value: MediaSFUSocket | null) => (localSocket.value = value),
+    updateSocket: (value: MediaSFUSocket) => (socket.value = takeSocket(value)),
+    updateLocalSocket: (value: MediaSFUSocket | null) => (localSocket.value = takeSocket(value)),
     updateValidated: (value: boolean) => (validated.value = value),
     showAlert,
     getUpdatedAllParams,
@@ -5252,7 +5356,7 @@ const applyComponentSizes = (defaultFraction: number) => {
   }
 
   const { mainHeight, otherHeight, mainWidth, otherWidth } = computeDimensionsMethod({
-    containerWidthFraction: props.containerWidthFraction,
+    containerWidthFraction: stageWidthFraction.value,
     containerHeightFraction: props.containerHeightFraction,
     mainSize: eventType.value === 'chat' ? 0 : eventType.value === 'broadcast' ? 100 : nextMainHeightWidth,
     doStack: true,
@@ -5342,6 +5446,7 @@ const updateStatesToInitialValues = async () => {
 // Control button configurations (framework-agnostic)
 const recordButton = computed<ControlButtonTouch[]>(() => [
   {
+    part: 'record',
     icon: faRecordVinyl,
     name: 'Record',
     onPress: () => {
@@ -5590,6 +5695,7 @@ const openConfigureWhiteboardPanel = (pushToStack = false) =>
 
 const customMenuButtons = computed<MenuCustomButton[]>(() => [
   {
+    part: 'record',
     icon: faRecordVinyl,
     text: 'Record',
     action: () => {
@@ -5598,6 +5704,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
     show: !showRecordButtons.value && islevel.value === '2',
   },
   {
+    part: 'record',
     customComponent: () =>
       h(menuButtonsRendererComponent.value, {
         buttons: recordButtons.value,
@@ -5610,6 +5717,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
     },
   },
   {
+    part: 'eventSettings',
     icon: faCog,
     text: 'Event Settings',
     action: () => {
@@ -5618,6 +5726,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
     show: islevel.value === '2',
   },
   {
+    part: 'requests',
     icon: faUsers,
     text: 'Requests',
     action: () => {
@@ -5632,6 +5741,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
       false,
   },
   {
+    part: 'waiting',
     icon: faClock,
     text: 'Waiting',
     action: () => {
@@ -5646,6 +5756,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
       false,
   },
   {
+    part: 'coHost',
     icon: faUserPlus,
     text: 'Co-host',
     action: () => {
@@ -5654,6 +5765,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
     show: islevel.value === '2',
   },
   {
+    part: 'devices',
     icon: faTools,
     text: 'Set Media',
     action: () => {
@@ -5662,6 +5774,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
     show: true,
   },
   {
+    part: 'display',
     icon: faDesktop,
     text: 'Display',
     action: () => {
@@ -5670,6 +5783,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
     show: true,
   },
   {
+    part: 'polls',
     icon: faPoll,
     text: 'Poll',
     action: () => {
@@ -5678,6 +5792,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
     show: true,
   },
   {
+    part: 'breakoutRooms',
     icon: faUserFriends,
     text: 'Breakout Rooms',
     action: () => {
@@ -5686,6 +5801,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
     show: islevel.value === '2',
   },
   {
+    part: 'permissions',
     icon: faUserShield,
     text: 'Permissions',
     action: () => {
@@ -5694,6 +5810,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
     show: islevel.value === '2',
   },
   {
+    part: 'panelists',
     icon: faUserTie,
     text: 'Panelists',
     action: () => {
@@ -5702,6 +5819,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
     show: islevel.value === '2',
   },
   {
+    part: 'translation',
     icon: faGlobe,
     text: 'Translation',
     action: () => {
@@ -5710,6 +5828,7 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
     show: translationSupported.value || props.canUsePersonalTranslation,
   },
   {
+    part: 'whiteboard',
     icon: faChalkboardTeacher,
     text: 'Whiteboard',
     action: () => {
@@ -5719,12 +5838,18 @@ const customMenuButtons = computed<MenuCustomButton[]>(() => [
   },
 ]);
 
+// The timer mixes this color, which needs a hex value.
+const timerColor = computed(() =>
+  props.config ? { green: '#22c55e', yellow: '#f59e0b', red: '#ef4444' }[recordState.value] ?? recordState.value : recordState.value
+);
+
 const canUseBroadcastMediaControls = computed(() =>
   eventType.value !== 'broadcast' || (islevel.value === '2' && youAreHost.value),
 );
 
 const controlBroadcastButtons = computed<ControlButtonTouch[]>(() => [
   {
+    part: 'theme',
     name: modernMenuDarkMode.value ? 'Light Mode' : 'Dark Mode',
     icon: modernMenuDarkMode.value ? faSun : faMoon,
     active: true,
@@ -5735,6 +5860,7 @@ const controlBroadcastButtons = computed<ControlButtonTouch[]>(() => [
     show: true,
   },
   {
+    part: 'people',
     name: 'People',
     icon: faUsers,
     active: true,
@@ -5745,6 +5871,7 @@ const controlBroadcastButtons = computed<ControlButtonTouch[]>(() => [
     show: canUseBroadcastMediaControls.value,
   },
   {
+    part: 'invite',
     name: 'Share',
     icon: faShareAlt,
     active: true,
@@ -5755,6 +5882,7 @@ const controlBroadcastButtons = computed<ControlButtonTouch[]>(() => [
     show: true,
   },
   {
+    part: 'display',
     name: forceFullDisplay.value ? 'Exit Full Display' : 'Full Display',
     icon: forceFullDisplay.value ? faCompress : faExpand,
     active: forceFullDisplay.value,
@@ -5768,6 +5896,7 @@ const controlBroadcastButtons = computed<ControlButtonTouch[]>(() => [
     show: canUseBroadcastMediaControls.value && videoActive.value,
   },
   {
+    part: 'chat',
     name: 'Chat',
     customComponent: () =>
       h('div', { style: { position: 'relative' } }, [
@@ -5793,7 +5922,7 @@ const controlBroadcastButtons = computed<ControlButtonTouch[]>(() => [
               'div',
               {
                 style: {
-                  backgroundColor: 'red',
+                  backgroundColor: offColor.value,
                   borderRadius: '12px',
                   padding: '4px',
                 },
@@ -5806,6 +5935,7 @@ const controlBroadcastButtons = computed<ControlButtonTouch[]>(() => [
     show: true,
   },
   {
+    part: 'camera',
     name: 'Switch Camera',
     icon: faSync,
     active: true,
@@ -5819,6 +5949,7 @@ const controlBroadcastButtons = computed<ControlButtonTouch[]>(() => [
     show: canUseBroadcastMediaControls.value,
   },
   {
+    part: 'camera',
     name: videoActive.value ? 'Video Off' : 'Video On',
     icon: faVideoSlash,
     alternateIcon: faVideo,
@@ -5828,10 +5959,11 @@ const controlBroadcastButtons = computed<ControlButtonTouch[]>(() => [
   parameters: getCastedParameters(),
       }),
     show: canUseBroadcastMediaControls.value,
-    activeColor: 'green',
-    inActiveColor: 'red',
+    activeColor: onColor.value,
+    inActiveColor: offColor.value,
   },
   {
+    part: 'microphone',
     name: micActive.value ? 'Mute' : 'Unmute',
     icon: faMicrophoneSlash,
     alternateIcon: faMicrophone,
@@ -5840,11 +5972,12 @@ const controlBroadcastButtons = computed<ControlButtonTouch[]>(() => [
       clickAudio({
   parameters: getCastedParameters(),
       }),
-    activeColor: 'green',
-    inActiveColor: 'red',
+    activeColor: onColor.value,
+    inActiveColor: offColor.value,
     show: canUseBroadcastMediaControls.value,
   },
   {
+    part: 'leave',
     name: 'End',
     icon: faPhone,
     active: endCallActive.value,
@@ -5853,8 +5986,8 @@ const controlBroadcastButtons = computed<ControlButtonTouch[]>(() => [
         updateIsConfirmExitModalVisible,
         isConfirmExitModalVisible: isConfirmExitModalVisible.value,
       }),
-    activeColor: 'green',
-    inActiveColor: 'red',
+    activeColor: onColor.value,
+    inActiveColor: offColor.value,
     show: true,
   },
   {
@@ -5870,6 +6003,7 @@ const controlBroadcastButtons = computed<ControlButtonTouch[]>(() => [
 
 const controlChatButtons = computed<ControlButtonTouch[]>(() => [
   {
+    part: 'invite',
     name: 'Share',
     icon: faShareAlt,
     active: true,
@@ -5880,6 +6014,7 @@ const controlChatButtons = computed<ControlButtonTouch[]>(() => [
     show: true,
   },
   {
+    part: 'chat',
     name: 'Chat',
     customComponent: () =>
       h('div', { style: { position: 'relative' } }, [
@@ -5901,7 +6036,7 @@ const controlChatButtons = computed<ControlButtonTouch[]>(() => [
               'div',
               {
                 style: {
-                  backgroundColor: 'red',
+                  backgroundColor: offColor.value,
                   borderRadius: '12px',
                   padding: '4px',
                 },
@@ -5918,6 +6053,7 @@ const controlChatButtons = computed<ControlButtonTouch[]>(() => [
     show: true,
   },
   {
+    part: 'camera',
     name: 'Switch',
     icon: faSync,
     active: true,
@@ -5931,6 +6067,7 @@ const controlChatButtons = computed<ControlButtonTouch[]>(() => [
     show: true,
   },
   {
+    part: 'camera',
     name: videoActive.value ? 'Video Off' : 'Video On',
     icon: faVideoSlash,
     alternateIcon: faVideo,
@@ -5939,11 +6076,12 @@ const controlChatButtons = computed<ControlButtonTouch[]>(() => [
       clickVideo({
   parameters: getCastedParameters(),
       }),
-    activeColor: 'green',
-    inActiveColor: 'red',
+    activeColor: onColor.value,
+    inActiveColor: offColor.value,
     show: true,
   },
   {
+    part: 'microphone',
     name: micActive.value ? 'Mute' : 'Unmute',
     icon: faMicrophoneSlash,
     alternateIcon: faMicrophone,
@@ -5952,11 +6090,12 @@ const controlChatButtons = computed<ControlButtonTouch[]>(() => [
       clickAudio({
   parameters: getCastedParameters(),
       }),
-    activeColor: 'green',
-    inActiveColor: 'red',
+    activeColor: onColor.value,
+    inActiveColor: offColor.value,
     show: true,
   },
   {
+    part: 'leave',
     name: 'Leave',
     icon: faPhone,
     active: endCallActive.value,
@@ -5965,14 +6104,15 @@ const controlChatButtons = computed<ControlButtonTouch[]>(() => [
         updateIsConfirmExitModalVisible,
         isConfirmExitModalVisible: isConfirmExitModalVisible.value,
       }),
-    activeColor: 'green',
-    inActiveColor: 'red',
+    activeColor: onColor.value,
+    inActiveColor: offColor.value,
     show: true,
   },
 ]);
 
 const controlButtons = computed<ControlButton[]>(() => [
   {
+    part: 'microphone',
     name: showButtonLabels.value ? (micActive.value ? 'Mute' : 'Unmute') : undefined,
     icon: faMicrophoneSlash,
     alternateIcon: faMicrophone,
@@ -5981,12 +6121,13 @@ const controlButtons = computed<ControlButton[]>(() => [
       clickAudio({
   parameters: getCastedParameters(),
       }),
-    activeColor: 'green',
-    inActiveColor: 'red',
+    activeColor: onColor.value,
+    inActiveColor: offColor.value,
     disabled: audioSwitching.value,
     show: canUseBroadcastMediaControls.value,
   },
   {
+    part: 'camera',
     name: showButtonLabels.value ? (videoActive.value ? 'Video Off' : 'Video On') : undefined,
     icon: faVideoSlash,
     alternateIcon: faVideo,
@@ -5995,12 +6136,13 @@ const controlButtons = computed<ControlButton[]>(() => [
       clickVideo({
   parameters: getCastedParameters(),
       }),
-    activeColor: 'green',
-    inActiveColor: 'red',
+    activeColor: onColor.value,
+    inActiveColor: offColor.value,
     disabled: videoSwitching.value,
     show: canUseBroadcastMediaControls.value,
   },
   {
+    part: 'screenShare',
     name: showButtonLabels.value ? (screenShareActive.value ? 'Stop Share' : 'Share Screen') : undefined,
     icon: faDesktop,
     alternateIconComponent: () =>
@@ -6015,7 +6157,7 @@ const controlButtons = computed<ControlButton[]>(() => [
             icon: faBan,
             size: 'lg',
             style: {
-              color: 'red',
+              color: offColor.value,
               position: 'absolute',
               top: 0,
               right: 0,
@@ -6028,12 +6170,13 @@ const controlButtons = computed<ControlButton[]>(() => [
   parameters: getCastedParameters(),
       });
     },
-    activeColor: 'green',
-    inActiveColor: 'red',
+    activeColor: onColor.value,
+    inActiveColor: offColor.value,
     disabled: false,
     show: canUseBroadcastMediaControls.value,
   },
   {
+    part: 'leave',
     name: showButtonLabels.value ? 'End' : undefined,
     icon: faPhone,
     active: endCallActive.value,
@@ -6042,12 +6185,13 @@ const controlButtons = computed<ControlButton[]>(() => [
         updateIsConfirmExitModalVisible,
         isConfirmExitModalVisible: isConfirmExitModalVisible.value,
       }),
-    activeColor: 'green',
-    inActiveColor: 'red',
+    activeColor: onColor.value,
+    inActiveColor: offColor.value,
     disabled: false,
     show: true,
   },
   {
+    part: 'people',
     name: showButtonLabels.value ? 'People' : undefined,
     icon: faUsers,
     active: participantsActive.value,
@@ -6058,6 +6202,7 @@ const controlButtons = computed<ControlButton[]>(() => [
     show: canUseBroadcastMediaControls.value,
   },
   {
+    part: 'menu',
     name: showButtonLabels.value ? 'Menu' : undefined,
     customComponent: () =>
       h('div', { style: { position: 'relative' } }, [
@@ -6078,7 +6223,7 @@ const controlButtons = computed<ControlButton[]>(() => [
             'div',
             {
               style: {
-                backgroundColor: 'red',
+                backgroundColor: offColor.value,
                 borderRadius: '50%',
                 padding: '4px',
                 minWidth: '8px',
@@ -6096,6 +6241,7 @@ const controlButtons = computed<ControlButton[]>(() => [
     show: true,
   },
   {
+    part: 'chat',
     name: showButtonLabels.value ? 'Chat' : undefined,
     customComponent: () =>
       h('div', { style: { position: 'relative' } }, [
@@ -6117,7 +6263,7 @@ const controlButtons = computed<ControlButton[]>(() => [
               'div',
               {
                 style: {
-                  backgroundColor: 'red',
+                  backgroundColor: offColor.value,
                   borderRadius: '50%',
                   padding: '4px',
                   minWidth: '8px',
@@ -6139,6 +6285,7 @@ const controlButtons = computed<ControlButton[]>(() => [
         ...(islevel.value === '2' && recordStarted.value && !recordStopped.value
           ? [
               {
+                part: 'record',
                 name: showButtonLabels.value ? 'Recording' : undefined,
                 customComponent: () =>
                   h(
@@ -6197,6 +6344,7 @@ const controlButtons = computed<ControlButton[]>(() => [
         ...(islevel.value === '2' && !(recordStarted.value && !recordStopped.value)
           ? [
               {
+                part: 'record',
                 name: showButtonLabels.value ? 'Record' : undefined,
                 icon: faRecordVinyl,
                 active: false,
@@ -6208,6 +6356,7 @@ const controlButtons = computed<ControlButton[]>(() => [
             ]
           : []),
         {
+          part: 'devices',
           name: showButtonLabels.value ? 'Media' : undefined,
           icon: faCog,
           active: false,
@@ -6217,6 +6366,7 @@ const controlButtons = computed<ControlButton[]>(() => [
           show: true,
         },
         {
+          part: 'display',
           name: showButtonLabels.value ? 'Display' : undefined,
           icon: faDesktop,
           active: false,
@@ -6228,6 +6378,7 @@ const controlButtons = computed<ControlButton[]>(() => [
         ...((islevel.value === '2' || youAreCoHost.value)
           ? [
               {
+                part: 'requests',
                 name: showButtonLabels.value ? 'Requests' : undefined,
                 customComponent: () =>
                   h('div', { style: { position: 'relative', display: 'inline-flex' } }, [
@@ -6287,6 +6438,7 @@ const controlButtons = computed<ControlButton[]>(() => [
         ...((islevel.value === '2' || polls.value.length > 0)
           ? [
               {
+                part: 'polls',
                 name: showButtonLabels.value ? 'Polls' : undefined,
                 icon: faPoll,
                 active: false,
@@ -6300,6 +6452,7 @@ const controlButtons = computed<ControlButton[]>(() => [
         ...(islevel.value === '2'
           ? [
               {
+                part: 'breakoutRooms',
                 name: showButtonLabels.value ? 'Rooms' : undefined,
                 icon: faUserFriends,
                 active: false,
@@ -6352,10 +6505,11 @@ const sidebarContentNode = computed<VNodeChild>(() => {
       return renderSidebarComponent(ModernMenuModal, {
         ...menuProps,
         isDarkMode: modernMenuDarkMode.value,
-        onToggleTheme: updateModernMenuDarkMode,
+        onToggleTheme: hidden.value?.includes('theme') ? undefined : updateModernMenuDarkMode,
         isVisible: true,
         onClose: closeSidebar,
-        customButtons: customMenuButtons.value,
+        customButtons: withoutHidden(customMenuButtons.value, hidden.value),
+        ...(hidden.value?.includes('invite') ? { shareButtons: false } : {}),
         roomName: roomName.value,
         adminPasscode: adminPasscode.value,
         islevel: islevel.value,
@@ -6625,9 +6779,10 @@ async function joinRoom(data: {
     return response;
   } catch (error) {
     console.log('error', error);
-    throw new Error(
-      'Failed to join the room. Please check your connection and try again.'
-    );
+    const message = 'Failed to join the room. Please check your connection and try again.';
+    // With a local room already open, only the extra connection to the cloud is missing.
+    if (!roomData.value) closeFailedJoin(message);
+    throw new Error(message);
   }
 }
 
@@ -6669,13 +6824,13 @@ async function join_Room({
       sec,
       apiUserName: apiUser,
       parameters: {
-        imgSrc: props.imgSrc,
+        imgSrc: roomLogo.value,
         showAlert,
         updateIsLoadingModalVisible: (value: boolean) => (isLoadingModalVisible.value = value),
         connectSocket,
         connectLocalSocket,
-        updateSocket: (value: MediaSFUSocket) => (socket.value = value),
-        updateLocalSocket: (value: MediaSFUSocket | null) => (localSocket.value = value),
+        updateSocket: (value: MediaSFUSocket) => (socket.value = takeSocket(value)),
+        updateLocalSocket: (value: MediaSFUSocket | null) => (localSocket.value = takeSocket(value)),
         updateValidated: (value: boolean) => (validated.value = value),
         updateApiUserName: (value: string) => (apiUserName.value = value),
         updateApiToken: (value: string) => (apiToken.value = value),
@@ -6689,6 +6844,9 @@ async function join_Room({
         !link.value.includes('mediasfu.com'),
       localLink: props.localLink,
       joinMediaSFURoom: props.joinMediaSFURoom,
+    }).catch((error: unknown) => {
+      closeFailedJoin('Failed to join the room. Please check your connection and try again.');
+      throw error;
     });
 
     data = await createResponseJoinRoom({ localRoom: localData });
@@ -6791,6 +6949,10 @@ async function join_Room({
         await updateAndComplete(roomData.value);
         return;
       }
+    }
+
+    if (closeFailedJoin(data?.reason ?? 'Unable to join room.')) {
+      throw new Error('The room refused the join.');
     }
 
     try {
@@ -7035,7 +7197,7 @@ async function closeAndReset() {
   setTimeout(async function () {
     validated.value = false;
     resetRuntimeArtifacts();
-    if (hasStandardUI.value && typeof window !== 'undefined') {
+    if (hasStandardUI.value && props.reloadOnExit && !isGone() && typeof window !== 'undefined') {
       window.location.reload();
     }
   }, 500);
@@ -7074,7 +7236,7 @@ async function connect_Socket(
         await disconnect({
           // Left, or ended by the host: the app was told by onRoomEnded. A lost connection still gets the message.
           showAlert: props.onRoomEnded && reason?.startsWith('io ') ? undefined : showAlert,
-          redirectURL: redirectURL.value,
+          redirectURL: props.reloadOnExit ? redirectURL.value : undefined,
           onWeb: true,
           updateValidated: (value: boolean) => (validated.value = value),
         });
@@ -7282,8 +7444,9 @@ async function connect_Socket(
 
       socketDefault.on('meetingEnded', async function () {
         await meetingEnded({
-          showAlert,
-          redirectURL: redirectURL.value,
+          // It speaks of a redirect, and the app was told by onRoomEnded.
+          showAlert: props.onRoomEnded && !props.reloadOnExit ? undefined : showAlert,
+          redirectURL: props.reloadOnExit ? redirectURL.value : undefined,
           onWeb: true,
           eventType: eventType.value,
           updateValidated: (value: boolean) => (validated.value = value),
@@ -7918,6 +8081,9 @@ const runValidatedFlow = async (_origin: 'mount' | 'validation-change') => {
     isLoadingModalVisible.value = false;
   }
 
+  // The join failed, or the person left before it was done.
+  if (!validated.value) return;
+
   startMeetingProgressTimer({
     startTime: Date.now() / 1000,
     parameters: getCastedParameters(),
@@ -7989,7 +8155,55 @@ watch(
   }
 );
 
+// config.start: once, when the room can carry media, and only what this person may turn on without asking.
+let startTimer: ReturnType<typeof setInterval> | null = null;
+const stopStartTimer = () => {
+  if (startTimer !== null) clearInterval(startTimer);
+  startTimer = null;
+};
+const mayTurnOn = async (permissionType: 'audioSetting' | 'videoSetting') =>
+  islevel.value === '2' ||
+  (await checkPermission({
+    permissionType,
+    audioSetting: audioSetting.value,
+    videoSetting: videoSetting.value,
+    screenshareSetting: screenshareSetting.value,
+    chatSetting: chatSetting.value,
+    permissionConfig: permissionConfig.value,
+    participantLevel: islevel.value,
+  })) === 0;
+watch(validated, (inRoom) => {
+  stopStartTimer();
+  if (!inRoom || props.useLocalUIMode || !(props.config?.start?.microphone || props.config?.start?.camera)) return;
+  let tries = 0;
+  const timer = setInterval(async () => {
+    tries += 1;
+    if (tries > 150) stopStartTimer();
+    if (!getRoomReadiness({ parameters: getUpdatedAllParams() as never }).ready) return;
+    stopStartTimer();
+    const start = props.config?.start;
+    try {
+      if (validated.value && start?.microphone && !audioAlreadyOn.value && (await mayTurnOn('audioSetting'))) {
+        await clickAudio({ parameters: getCastedParameters() });
+      }
+      if (validated.value && start?.camera && !videoAlreadyOn.value && (await mayTurnOn('videoSetting'))) {
+        await clickVideo({ parameters: getCastedParameters() });
+      }
+    } catch (error) {
+      console.warn('[MediaSFU] config.start could not turn on the microphone or camera.', error);
+    }
+  }, 400);
+  startTimer = timer;
+});
+
 onBeforeUnmount(() => {
+  stopStartTimer();
+  offThePage = true;
+  if (props.leaveOnUnmount && (socket.value?.connected || localSocket.value?.connected)) {
+    // Microphone and camera go off now, not after the connections have closed.
+    resetRuntimeArtifacts();
+    closeAndReset().catch(() => undefined);
+  }
   sourcePublishActive = false;
   pendingSourceParameters = null;
   // Remove event listeners
@@ -8110,7 +8324,7 @@ watch(mainHeightWidth, (newValue, oldValue) => {
   border-radius: 8px;
   border: none;
   background: transparent;
-  color: #22c55e;
+  color: var(--ms-room-accent-text, #22c55e);
   font-size: 15px;
   font-weight: 600;
 }
@@ -8146,8 +8360,24 @@ watch(mainHeightWidth, (newValue, oldValue) => {
   flex-direction: column;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 16px;
   box-sizing: border-box;
+}
+
+/* The windows draw their own line under the title. */
+.mediasfu-modern-sidebar-content :deep(hr) {
+  display: none;
+}
+
+.mediasfu-modern-sidebar-content :deep(.ms-modern-display-settings__option) {
+  padding: 14px 6px;
+}
+
+.mediasfu-modern-sidebar-content :deep(.ms-modern-display-settings__option-title) {
+  font-size: 0.78rem;
+}
+
+.mediasfu-modern-sidebar-content--inset {
+  padding: 16px;
 }
 
 @keyframes mediasfuModernSidebarSlideIn {

@@ -66,8 +66,8 @@ const showInlineHeader = computed(() => hasHeaderSlots.value && !showSplitIntro.
   overflow-y: auto;
   overscroll-behavior: contain;
   background:
-    radial-gradient(circle at top left, rgba(99, 102, 241, 0.22), transparent 32%),
-    radial-gradient(circle at bottom right, rgba(6, 182, 212, 0.16), transparent 30%),
+    radial-gradient(circle at top left, rgba(var(--ms-room-primary, 99, 102, 241), 0.22), transparent 32%),
+    radial-gradient(circle at bottom right, rgba(var(--ms-room-secondary, 6, 182, 212), 0.16), transparent 30%),
     linear-gradient(180deg, var(--ms-modern-page-background), var(--ms-modern-page-background-accent));
 }
 

@@ -2,6 +2,8 @@
 
 Use this guide when Vue owns the visible workspace while `mediasfu-vue` owns room signaling, transports, producers, consumers, and state. The current contract is `returnUI=false` plus `sourceParameters` and `updateSourceParameters`; it is not a separate controller export.
 
+For a call with your own screens, start with `useMediasfuRoom({ room, name, server })`: people, video, controls, error and one engine to place, with nothing to connect ([README](README.md#your-own-screens)). This guide is for everything beyond that.
+
 ## Architecture
 
 ```text

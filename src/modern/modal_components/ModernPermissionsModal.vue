@@ -167,7 +167,7 @@ const mergedProps = computed(() => ({
 
 <style scoped>
 :deep(.ms-permissions-modal__eyebrow) {
-  color: rgba(191, 219, 254, 0.72);
+  color: rgba(var(--ms-room-link, 191, 219, 254), 0.72);
 }
 
 :deep(.ms-permissions-modal__section-copy p),
@@ -182,7 +182,7 @@ const mergedProps = computed(() => ({
 
 :deep(.ms-permissions-modal__tab-button[data-active='true']) {
   background: linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 100%);
-  color: #fff;
+  color: var(--ms-room-on-accent, var(--ms-modern-text-secondary)) !important;
 }
 
 :deep(.ms-permissions-modal__config-card),
@@ -206,7 +206,7 @@ const mergedProps = computed(() => ({
 
 :deep(.ms-permissions-modal__action-button--primary) {
   background: linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 100%);
-  color: #fff;
+  color: var(--ms-room-on-accent, #fff);
   box-shadow: var(--ms-modern-shadow-soft);
 }
 

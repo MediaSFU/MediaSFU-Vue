@@ -257,7 +257,7 @@ const defaultPrimaryButtonProps: ButtonHTMLAttributes = {
     paddingInline: '18px',
     background:
       'linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%)',
-    color: 'var(--ms-modern-text-primary)',
+    color: 'var(--ms-room-on-accent, var(--ms-modern-text-primary))',
     fontFamily: 'var(--ms-modern-font-family)',
     fontWeight: 700,
     boxShadow: 'var(--ms-modern-shadow-soft)',
@@ -659,7 +659,7 @@ const mergedProps = computed(() => ({
 :deep(.ms-modern-media-settings__action--primary) {
   border: none;
   background: linear-gradient(135deg, var(--ms-modern-brand-primary), var(--ms-modern-brand-secondary), var(--ms-modern-accent));
-  color: var(--ms-modern-text-primary);
+  color: var(--ms-room-on-accent, var(--ms-modern-text-primary));
   box-shadow: var(--ms-modern-shadow-soft);
 }
 
@@ -734,7 +734,7 @@ const mergedProps = computed(() => ({
 }
 
 :deep(.ms-modern-media-settings__device-check) {
-  color: var(--ms-modern-brand-primary);
+  color: var(--ms-room-accent-text, var(--ms-modern-brand-primary));
 }
 
 :deep(.ms-modern-media-settings__empty) {
@@ -765,7 +765,7 @@ const mergedProps = computed(() => ({
 
 :deep(.ms-modern-media-settings__status-icon) {
   margin-top: 2px;
-  color: var(--ms-modern-brand-primary);
+  color: var(--ms-room-accent-text, var(--ms-modern-brand-primary));
 }
 
 :deep(.ms-modern-media-settings__status-copy) {

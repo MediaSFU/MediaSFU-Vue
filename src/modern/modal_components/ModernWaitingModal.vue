@@ -211,7 +211,7 @@ const defaultAcceptButtonProps: ButtonHTMLAttributes = {
     paddingInline: '14px',
     background:
       'linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%)',
-    color: 'var(--ms-modern-text-primary)',
+    color: 'var(--ms-room-on-accent, var(--ms-modern-text-primary))',
     fontFamily: 'var(--ms-modern-font-family)',
     fontWeight: 700,
     boxShadow: 'var(--ms-modern-shadow-soft)',
@@ -358,8 +358,8 @@ const mergedProps = computed(() => ({
   height: 22px;
   padding: 0 6px;
   border-radius: 9999px;
-  background: #3b82f6;
-  color: #fff;
+  background: rgb(var(--ms-room-primary, 59, 130, 246));
+  color: var(--ms-room-on-accent, #fff);
   font-family: var(--ms-modern-font-family);
   font-size: 0.72rem;
   font-weight: 700;

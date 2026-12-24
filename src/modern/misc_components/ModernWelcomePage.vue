@@ -220,7 +220,7 @@ const handleConfirm = async () => {
 }
 
 .ms-modern-welcome__help a {
-  color: #8bdbff;
+  color: rgb(var(--ms-room-link, 139, 219, 255));
   font-weight: 700;
 }
 </style>

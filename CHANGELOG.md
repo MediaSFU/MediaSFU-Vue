@@ -2,6 +2,16 @@
 
 ## 1.9.0 — 2026-12-23
 
+- **A room in one line.** `<MediasfuRoom room="p12345678" name="ava" server="/api/mediasfu" />` joins at once, shows what is happening before and after the call, and keeps your key on your server. Leave out `room` to create one, leave out `name` for the form. `preset` picks a call, meeting, webinar, broadcast or audio room.
+- **`:config` for the usual changes:** your logo, two colors, the buttons to hide, light or dark, and whether the microphone and camera start on. It works on `MediasfuRoom` and on the other rooms. The colors count for that room only. Without it, nothing looks different.
+- **`useMediasfuRoom` for your own screens:** the people, their video, the controls and the error in one call, with nothing to connect.
+- **Voices in your color.** In a room with `config`, the voice bars take your accent color, and names in an audio room have their own corner.
+- **Stay in your app after a call.** `:reload-on-exit="false"` leaves the page as it is when the call is over. The page reloads by default, as before.
+- **Leaving the page leaves the call.** When your app takes `MediasfuRoom` or the engine of `useMediasfuRoom` off the page, the microphone, the camera and the connection stop. For the other rooms, turn it on with `leave-on-unmount`; without it, the call goes on until the page closes, as before.
+- **A failed join is reported as one, in every room.** When the media server refuses a person or cannot be reached, `@pre-join-error` runs once with the reason, and `@room-ended` does not. With `:return-u-i="false"` nothing starts again by itself after it, so a failed join never creates a second room. The error now carries the server's `code` and `status`, too.
+- **Menu, chat and people beside the videos.** On a wide window the side panel opens next to the videos, which make room for it.
+- **Chat sends with Enter,** and every message in the side panel shows who wrote it.
+- **Requests and co-host windows.** Requests opens and closes as a window on small screens, too, and the co-host window shows its title and the words on its button.
 - **Creating and joining with `:credentials` works.** With only a key and no functions of your own, no request was ever sent and the form said "Unable to create room." Rooms with their own create and join functions were not affected.
 - **`MediasfuConference`, `MediasfuWebinar`, `MediasfuBroadcast` and `MediasfuChat` show their room.** They stayed blank after joining unless `:return-u-i="true"` was written out. Asking for a shared tab's sound is on by default again, too.
 - **The room has its colors, spacing and font.** `dist/mediasfu-vue.css` now contains the values of the `--ms-modern-...` variables. Values you set in your own `:root` always win.

@@ -240,8 +240,8 @@ const defaultShareButtons = computed<ShareButton[]>(() => [
     icon: hasCopied.value ? faCheck : faCopy,
     action: handleCopyShareLink,
     show: true,
-    color: hasCopied.value ? 'rgba(34, 197, 94, 0.18)' : 'rgba(99, 102, 241, 0.18)',
-    iconColor: hasCopied.value ? '#16a34a' : '#6366f1',
+    color: hasCopied.value ? 'rgba(34, 197, 94, 0.18)' : 'rgba(var(--ms-room-primary, 99, 102, 241), 0.18)',
+    iconColor: hasCopied.value ? '#16a34a' : 'rgb(var(--ms-room-link, 99, 102, 241))',
     label: hasCopied.value ? 'Meeting link copied' : 'Copy meeting link',
   },
   {

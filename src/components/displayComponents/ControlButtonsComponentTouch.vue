@@ -179,6 +179,8 @@ function joinClassNames(...classes: Array<string | undefined | null | false>): s
  * @property {(options: TouchButtonRenderOptions) => VNodeChild} [renderButton] - Custom renderer for entire button
  */
 export interface ButtonTouch {
+  /** What the button is for. `config.hide` finds it by this. */
+  part?: string;
   name?: string;
   icon?: IconDefinition;
   alternateIcon?: IconDefinition;

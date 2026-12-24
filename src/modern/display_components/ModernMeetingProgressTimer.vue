@@ -192,7 +192,7 @@ const defaultBadgeProps = computed<HTMLAttributes>(() => ({
       ? 'transparent'
       : props.enableGlassmorphism
         ? props.isDarkMode
-          ? 'rgba(15, 23, 42, 0.72)'
+          ? 'rgba(var(--ms-room-surface, 15, 23, 42), 0.72)'
           : 'rgba(255, 255, 255, 0.94)'
         : props.isDarkMode
           ? '#0f172a'

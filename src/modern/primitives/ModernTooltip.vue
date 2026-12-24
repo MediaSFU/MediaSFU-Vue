@@ -42,6 +42,7 @@
 
 <script setup lang="ts">
 import { computed, ref, onUnmounted, type CSSProperties } from 'vue';
+import { useRoomTheme } from '../theme/roomColors';
 
 export interface ModernTooltipProps {
   /** Tooltip label text */
@@ -58,6 +59,8 @@ export interface ModernTooltipProps {
   usePortal?: boolean;
 }
 
+// Drawn on `body`, outside of the room: it brings the room's own colors along.
+const roomTheme = useRoomTheme();
 const props = withDefaults(defineProps<ModernTooltipProps>(), {
   isDarkMode: true,
   position: 'top',
@@ -102,7 +105,7 @@ const updatePortalPosition = () => {
 };
 
 const portalTooltipStyle = computed<CSSProperties>(() => {
-  const base: CSSProperties = { position: 'fixed', zIndex: 99999, pointerEvents: 'none' };
+  const base: CSSProperties = { ...roomTheme.value, position: 'fixed', zIndex: 99999, pointerEvents: 'none' };
   switch (props.position) {
     case 'top':
       return { ...base, top: `${portalTop.value}px`, left: `${portalLeft.value}px`, transform: 'translate(-50%, -100%)' };
@@ -146,20 +149,20 @@ onUnmounted(() => {
   max-width: 280px;
   padding: 6px 10px;
   border-radius: 8px;
-  border: 1px solid rgba(79, 70, 229, 0.3);
+  border: 1px solid rgba(var(--ms-room-primary, 79, 70, 229), 0.3);
   font-family: var(--ms-modern-font-family, 'Segoe UI', sans-serif);
   font-size: 0.78rem;
   font-weight: 600;
   line-height: 1.4;
   text-align: center;
   white-space: normal;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), 0 0 8px rgba(79, 70, 229, 0.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), 0 0 8px rgba(var(--ms-room-primary, 79, 70, 229), 0.1);
   transition: opacity 200ms ease-in-out;
 }
 
 /* ── Dark / Light skins ──────────────────────────────────────────────────── */
 .ms-modern-tooltip--dark {
-  background: rgba(30, 41, 59, 0.95);
+  background: rgba(var(--ms-room-surface, 30, 41, 59), 0.95);
   color: #e2e8f0;
 }
 
@@ -213,7 +216,7 @@ onUnmounted(() => {
 }
 
 .ms-modern-tooltip--dark .ms-modern-tooltip__arrow--top {
-  border-top: 6px solid rgba(30, 41, 59, 0.95);
+  border-top: 6px solid rgba(var(--ms-room-surface, 30, 41, 59), 0.95);
 }
 
 .ms-modern-tooltip--light .ms-modern-tooltip__arrow--top {
@@ -229,7 +232,7 @@ onUnmounted(() => {
 }
 
 .ms-modern-tooltip--dark .ms-modern-tooltip__arrow--bottom {
-  border-bottom: 6px solid rgba(30, 41, 59, 0.95);
+  border-bottom: 6px solid rgba(var(--ms-room-surface, 30, 41, 59), 0.95);
 }
 
 .ms-modern-tooltip--light .ms-modern-tooltip__arrow--bottom {
@@ -245,7 +248,7 @@ onUnmounted(() => {
 }
 
 .ms-modern-tooltip--dark .ms-modern-tooltip__arrow--left {
-  border-left: 6px solid rgba(30, 41, 59, 0.95);
+  border-left: 6px solid rgba(var(--ms-room-surface, 30, 41, 59), 0.95);
 }
 
 .ms-modern-tooltip--light .ms-modern-tooltip__arrow--left {
@@ -261,7 +264,7 @@ onUnmounted(() => {
 }
 
 .ms-modern-tooltip--dark .ms-modern-tooltip__arrow--right {
-  border-right: 6px solid rgba(30, 41, 59, 0.95);
+  border-right: 6px solid rgba(var(--ms-room-surface, 30, 41, 59), 0.95);
 }
 
 .ms-modern-tooltip--light .ms-modern-tooltip__arrow--right {

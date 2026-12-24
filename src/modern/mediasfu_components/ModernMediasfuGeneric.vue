@@ -49,6 +49,7 @@ import ModernTranslationSettingsModal from '../modal_components/ModernTranslatio
 import ModernWaitingModal from '../modal_components/ModernWaitingModal.vue';
 import ModernWhiteboard from '../whiteboard_components/ModernWhiteboard.vue';
 import { ModernPreJoinPage, ModernWelcomePage } from '../misc_components';
+import { RoomAudioCard, RoomMiniCard, RoomVideoCard } from './roomCards';
 import type { MediasfuUICustomOverrides } from '../../types/ui-overrides';
 import type {
   ModernEntryShellLayout,
@@ -63,8 +64,11 @@ const props = withDefaults(defineProps<ModernMediasfuGenericProps>(), {
   connectMediaSFU: true,
   modernEntryShellLayout: 'inline',
   returnUI: true,
+  reloadOnExit: true,
   screenAudioEnabled: undefined,
 });
+
+const hasRoomLook = computed(() => Boolean(props.config));
 
 const mergedUiOverrides = computed<MediasfuUICustomOverrides>(() => {
   const modernDefaults: MediasfuUICustomOverrides = {
@@ -96,13 +100,13 @@ const mergedUiOverrides = computed<MediasfuUICustomOverrides>(() => {
       component: ModernMenuModal,
     },
     videoCard: {
-      component: ModernVideoCard,
+      component: hasRoomLook.value ? RoomVideoCard : ModernVideoCard,
     },
     audioCard: {
-      component: ModernAudioCard,
+      component: hasRoomLook.value ? RoomAudioCard : ModernAudioCard,
     },
     miniCard: {
-      component: ModernMiniCard,
+      component: hasRoomLook.value ? RoomMiniCard : ModernMiniCard,
     },
     flexibleGrid: {
       component: ModernFlexibleGrid,

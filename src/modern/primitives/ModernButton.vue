@@ -66,20 +66,20 @@ withDefaults(defineProps<ModernButtonProps>(), {
 }
 
 .ms-modern-button--primary {
-  color: var(--ms-modern-text-primary);
+  color: var(--ms-room-on-accent, var(--ms-modern-text-primary));
   background: linear-gradient(135deg, var(--ms-modern-brand-primary), var(--ms-modern-brand-secondary));
-  box-shadow: 0 14px 30px rgba(59, 130, 246, 0.26);
+  box-shadow: 0 14px 30px rgba(var(--ms-room-secondary, 59, 130, 246), 0.26);
 }
 
 .ms-modern-button--secondary {
   color: var(--ms-modern-text-primary);
-  background: rgba(59, 130, 246, 0.16);
-  border-color: rgba(59, 130, 246, 0.28);
+  background: rgba(var(--ms-room-secondary, 59, 130, 246), 0.16);
+  border-color: rgba(var(--ms-room-secondary, 59, 130, 246), 0.28);
 }
 
 .ms-modern-button--ghost {
   color: var(--ms-modern-text-secondary);
-  background: rgba(15, 23, 42, 0.28);
+  background: rgba(var(--ms-room-page, 15, 23, 42), 0.28);
   border-color: rgba(148, 163, 184, 0.16);
 }
 

@@ -357,7 +357,7 @@ const defaultConfirmButtonProps: ButtonHTMLAttributes = {
     paddingInline: '20px',
     background:
       'linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%)',
-    color: '#ffffff',
+    color: 'var(--ms-room-on-accent, #ffffff)',
     fontFamily: 'var(--ms-modern-font-family)',
     fontWeight: 700,
     fontSize: '0.98rem',

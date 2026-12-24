@@ -163,6 +163,7 @@
     <div
       v-if="showModal"
       v-bind="modalOverlayProps"
+      :style="roomTheme"
       @click.self="props.onCoHostClose"
     >
       <div v-bind="modalContentProps">
@@ -353,6 +354,7 @@ import type {
   Participant,
 } from '../../components/coHostComponents/CoHostModal.vue';
 import { mergeAttrObjects } from '../display_components/styleUtils';
+import { useRoomTheme } from '../theme/roomColors';
 
 type ModernCoHostRenderMode = 'modal' | 'sidebar' | 'inline';
 
@@ -360,6 +362,8 @@ export interface ModernCoHostModalProps extends CoHostModalProps {
   renderMode?: ModernCoHostRenderMode;
 }
 
+// Drawn on `body`, outside of the room: it brings the room's own colors along.
+const roomTheme = useRoomTheme();
 const props = defineProps<ModernCoHostModalProps>();
 
 const RenderVNode = defineComponent({
@@ -480,14 +484,16 @@ const handleSave = async () => {
   props.onCoHostClose();
 };
 
-const resolvedTitleNode = computed<VNodeChild>(() => props.title ?? 'Co-Host Settings');
+// Vue turns a label nobody set into `false`, because it may be a yes/no value, too.
+const labelOr = (label: VNodeChild | undefined, usual: string): VNodeChild => (label === false || label == null ? usual : label);
+const resolvedTitleNode = computed<VNodeChild>(() => labelOr(props.title, 'Co-Host Settings'));
 const resolvedCloseIconNode = computed<VNodeChild>(() => props.closeIconComponent ?? h(FontAwesomeIcon, { icon: faTimes }));
-const resolvedCurrentCoHostLabelNode = computed<VNodeChild>(() => props.currentCoHostLabel ?? 'Current Co-Host');
-const resolvedSelectCoHostLabelNode = computed<VNodeChild>(() => props.selectCoHostLabel ?? 'Select Co-Host');
-const resolvedResponsibilityHeaderLabelNode = computed<VNodeChild>(() => props.responsibilityHeaderLabel ?? 'Responsibility');
-const resolvedResponsibilitySelectLabelNode = computed<VNodeChild>(() => props.responsibilitySelectLabel ?? 'Enabled');
-const resolvedResponsibilityDedicatedLabelNode = computed<VNodeChild>(() => props.responsibilityDedicatedLabel ?? 'Dedicated');
-const resolvedSaveButtonLabelNode = computed<VNodeChild>(() => props.saveButtonLabel ?? 'Save Changes');
+const resolvedCurrentCoHostLabelNode = computed<VNodeChild>(() => labelOr(props.currentCoHostLabel, 'Current Co-Host'));
+const resolvedSelectCoHostLabelNode = computed<VNodeChild>(() => labelOr(props.selectCoHostLabel, 'Select Co-Host'));
+const resolvedResponsibilityHeaderLabelNode = computed<VNodeChild>(() => labelOr(props.responsibilityHeaderLabel, 'Responsibility'));
+const resolvedResponsibilitySelectLabelNode = computed<VNodeChild>(() => labelOr(props.responsibilitySelectLabel, 'Enabled'));
+const resolvedResponsibilityDedicatedLabelNode = computed<VNodeChild>(() => labelOr(props.responsibilityDedicatedLabel, 'Dedicated'));
+const resolvedSaveButtonLabelNode = computed<VNodeChild>(() => labelOr(props.saveButtonLabel, 'Save Changes'));
 
 const buttonAttrs = <T extends ButtonHTMLAttributes | undefined>(attrs: T) => {
   if (!attrs) {
@@ -740,7 +746,7 @@ const defaultSaveButtonProps: ButtonHTMLAttributes = {
     paddingInline: '18px',
     background:
       'linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%)',
-    color: 'var(--ms-modern-text-primary)',
+    color: 'var(--ms-room-on-accent, var(--ms-modern-text-primary))',
     fontFamily: 'var(--ms-modern-font-family)',
     fontWeight: 700,
     boxShadow: 'var(--ms-modern-shadow-soft)',

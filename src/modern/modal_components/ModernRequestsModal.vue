@@ -353,8 +353,8 @@ const mergedProps = computed(() => ({
   height: 22px;
   padding: 0 6px;
   border-radius: 9999px;
-  background: #3b82f6;
-  color: #fff;
+  background: rgb(var(--ms-room-primary, 59, 130, 246));
+  color: var(--ms-room-on-accent, #fff);
   font-family: var(--ms-modern-font-family);
   font-size: 0.72rem;
   font-weight: 700;
@@ -429,18 +429,18 @@ const mergedProps = computed(() => ({
 }
 
 :deep(.ms-modern-requests__icon-tile.is-audio) {
-  background: rgba(99, 102, 241, 0.14);
-  color: #6366f1;
+  background: rgba(var(--ms-room-primary, 99, 102, 241), 0.14);
+  color: rgb(var(--ms-room-link, 99, 102, 241));
 }
 
 :deep(.ms-modern-requests__icon-tile.is-video) {
-  background: rgba(129, 140, 248, 0.14);
-  color: #6366f1;
+  background: rgba(var(--ms-room-primary, 129, 140, 248), 0.14);
+  color: rgb(var(--ms-room-link, 99, 102, 241));
 }
 
 :deep(.ms-modern-requests__icon-tile.is-desktop) {
-  background: rgba(96, 165, 250, 0.14);
-  color: #4f46e5;
+  background: rgba(var(--ms-room-secondary, 96, 165, 250), 0.14);
+  color: rgb(var(--ms-room-link, 79, 70, 229));
 }
 
 :deep(.ms-modern-requests__copy) {

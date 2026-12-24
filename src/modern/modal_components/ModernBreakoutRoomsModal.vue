@@ -262,6 +262,7 @@
     <div
       v-if="showModal"
       v-bind="modalOverlayProps"
+      :style="roomTheme"
     >
       <div v-bind="modalContentProps">
         <div class="ms-modern-breakout-sidebar ms-modern-breakout-sidebar--modal">
@@ -604,12 +605,15 @@ import { handleStartBreakout, handleStopBreakout, extendBreakoutTimer, validateB
 import { BreakoutTimerControls } from '../../components/breakoutComponents/BreakoutTimerControls';
 import type { BreakoutRoomsModalOptions } from '../../components/breakoutComponents/BreakoutRoomsModal.vue';
 import { mergeAttrObjects } from '../display_components/styleUtils';
+import { useRoomTheme } from '../theme/roomColors';
 
 type ModernBreakoutRenderMode = 'modal' | 'sidebar' | 'inline';
 type ModernBreakoutRoomsModalProps = BreakoutRoomsModalOptions & {
   renderMode?: ModernBreakoutRenderMode;
 };
 
+// Drawn on `body`, outside of the room: it brings the room's own colors along.
+const roomTheme = useRoomTheme();
 const props = defineProps<ModernBreakoutRoomsModalProps>();
 
 const RenderVNode = defineComponent({
@@ -1208,7 +1212,7 @@ const defaultPrimaryButtonProps: ButtonHTMLAttributes = {
     paddingInline: '16px',
     background:
       'linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%)',
-    color: 'var(--ms-modern-text-primary)',
+    color: 'var(--ms-room-on-accent, var(--ms-modern-text-primary))',
     fontFamily: 'var(--ms-modern-font-family)',
     fontWeight: 700,
     boxShadow: 'var(--ms-modern-shadow-soft)',
@@ -1441,7 +1445,7 @@ const mergedProps = computed(() => ({
 .ms-modern-breakout-sidebar__pill-button--primary {
   border: none;
   background: linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%);
-  color: var(--ms-modern-text-primary);
+  color: var(--ms-room-on-accent, var(--ms-modern-text-primary));
   box-shadow: var(--ms-modern-shadow-soft);
 }
 

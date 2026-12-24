@@ -134,7 +134,7 @@ const solidBackground = computed(() => {
   }
 
   return props.isDarkMode
-    ? 'rgba(79, 70, 229, 0.3)'
+    ? 'rgba(var(--ms-room-primary, 79, 70, 229), 0.3)'
     : 'var(--ms-modern-panel-surface-elevated)';
 });
 
@@ -151,7 +151,7 @@ const borderStyle = computed(() => {
 
   if (props.isDarkMode) {
     return props.showBorder
-      ? '1px solid rgba(99, 102, 241, 0.4)'
+      ? '1px solid rgba(var(--ms-room-primary, 99, 102, 241), 0.4)'
       : '1px solid rgba(255, 255, 255, 0.1)';
   }
 
@@ -293,7 +293,7 @@ const mergedInitialsTextProps = computed<HTMLAttributes>(() =>
       style: {
         fontSize: normalizedFontSize.value,
         fontWeight: 700,
-        color: '#ffffff',
+        color: 'var(--ms-room-on-accent, #ffffff)',
         letterSpacing: '1px',
         textShadow: '0 1px 4px rgba(0, 0, 0, 0.3)',
       } satisfies CSSProperties,

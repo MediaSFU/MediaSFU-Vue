@@ -317,10 +317,10 @@ const containerStyle = computed<CSSProperties>(() => ({
     props.backgroundColor ??
     (props.enableGlassmorphism
       ? resolvedIsDarkMode.value
-        ? 'rgba(15, 23, 42, 0.7)'
+        ? 'rgba(var(--ms-room-surface, 15, 23, 42), 0.7)'
         : 'rgba(255, 255, 255, 0.68)'
       : resolvedIsDarkMode.value
-        ? 'rgba(15, 23, 42, 0.9)'
+        ? 'rgba(var(--ms-room-surface, 15, 23, 42), 0.9)'
         : 'rgba(255, 255, 255, 0.9)'),
   backdropFilter: props.enableGlassmorphism ? 'blur(12px)' : 'none',
   WebkitBackdropFilter: props.enableGlassmorphism ? 'blur(12px)' : 'none',
@@ -330,8 +330,8 @@ const containerStyle = computed<CSSProperties>(() => ({
     : 'none',
   boxShadow: props.enableGlow
     ? resolvedIsDarkMode.value
-      ? '0 8px 20px rgba(59, 130, 246, 0.16)'
-      : '0 6px 16px rgba(59, 130, 246, 0.14)'
+      ? '0 8px 20px rgba(var(--ms-room-secondary, 59, 130, 246), 0.16)'
+      : '0 6px 16px rgba(var(--ms-room-secondary, 59, 130, 246), 0.14)'
     : resolvedIsDarkMode.value
       ? '0 8px 20px rgba(2, 6, 23, 0.28)'
       : '0 6px 16px rgba(15, 23, 42, 0.1)',

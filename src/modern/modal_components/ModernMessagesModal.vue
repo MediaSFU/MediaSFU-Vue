@@ -73,6 +73,8 @@ const embeddedOverlayProps = computed<HTMLAttributes>(() => ({
 
 const embeddedContentProps = computed<HTMLAttributes>(() => ({
   style: {
+    display: 'flex',
+    flexDirection: 'column',
     position: 'relative',
     top: 'auto',
     right: 'auto',
@@ -371,9 +373,9 @@ const renderEmbeddedTabButton = (
       justifyContent: 'center',
       gap: '8px',
       minHeight: '38px',
-      background: isActive ? 'rgba(59, 130, 246, 0.12)' : 'transparent',
-      borderColor: isActive ? 'rgba(59, 130, 246, 0.18)' : 'transparent',
-      color: isActive ? 'var(--ms-modern-brand-primary)' : 'var(--ms-modern-text-secondary)',
+      background: isActive ? 'rgba(var(--ms-room-secondary, 59, 130, 246), 0.12)' : 'transparent',
+      borderColor: isActive ? 'rgba(var(--ms-room-secondary, 59, 130, 246), 0.18)' : 'transparent',
+      color: isActive ? 'var(--ms-room-accent-text, var(--ms-modern-brand-primary))' : 'var(--ms-modern-text-secondary)',
     } satisfies CSSProperties,
   }, [
     h(FontAwesomeIcon, { icon }),
@@ -388,7 +390,7 @@ const renderEmbeddedTabButton = (
         padding: '0 6px',
         borderRadius: '999px',
         background: isActive ? 'var(--ms-modern-brand-primary)' : 'rgba(148, 163, 184, 0.18)',
-        color: isActive ? '#fff' : 'var(--ms-modern-text-secondary)',
+        color: isActive ? 'var(--ms-room-on-accent, #fff)' : 'var(--ms-modern-text-secondary)',
         fontSize: '0.72rem',
         fontWeight: 700,
       } satisfies CSSProperties,
@@ -419,9 +421,7 @@ const renderEmbeddedMessage = (message: Message) => h('article', {
     } satisfies CSSProperties,
   }, [
     h('span', message.timestamp),
-    activeEmbeddedTab.value === 'direct'
-      ? h('span', message.sender)
-      : null,
+    h('span', message.sender === props.member ? 'You' : message.sender),
   ]),
   h('p', {
     style: {
@@ -472,8 +472,8 @@ const renderEmbeddedContent = (_options: { defaultContent: VNodeChild; activeTab
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'rgba(59, 130, 246, 0.12)',
-            color: 'var(--ms-modern-brand-primary)',
+            background: 'rgba(var(--ms-room-secondary, 59, 130, 246), 0.12)',
+            color: 'var(--ms-room-accent-text, var(--ms-modern-brand-primary))',
             flexShrink: 0,
           } satisfies CSSProperties,
         }, [h(FontAwesomeIcon, { icon: faComments })]),
@@ -495,6 +495,7 @@ const renderEmbeddedContent = (_options: { defaultContent: VNodeChild; activeTab
       ...resolvedBodyProps.value,
       style: {
         ...((resolvedBodyProps.value.style as CSSProperties | undefined) ?? {}),
+        paddingTop: '16px',
         overflow: 'hidden',
       } satisfies CSSProperties,
     }, [
@@ -512,6 +513,7 @@ const renderEmbeddedContent = (_options: { defaultContent: VNodeChild; activeTab
           ...((panelProps.style as CSSProperties | undefined) ?? {}),
           overflowY: 'auto',
           display: 'grid',
+          alignContent: 'start',
           gap: '10px',
         } satisfies CSSProperties,
       }, visibleMessages.value.length > 0
@@ -542,8 +544,14 @@ const renderEmbeddedContent = (_options: { defaultContent: VNodeChild; activeTab
           type: 'text',
           placeholder: targetLabel,
           onInput: handleComposerInput,
+          onKeydown: (event: KeyboardEvent) => {
+            if (event.key !== 'Enter' || event.isComposing) return;
+            event.preventDefault();
+            void handleSendMessage();
+          },
           style: {
             flex: 1,
+            minWidth: 0,
             minHeight: '42px',
             padding: '0 14px',
             borderRadius: '14px',
@@ -571,7 +579,7 @@ const renderEmbeddedContent = (_options: { defaultContent: VNodeChild; activeTab
             borderRadius: '14px',
             border: '1px solid transparent',
             background: canSendMessage.value ? 'var(--ms-modern-brand-primary)' : 'rgba(148, 163, 184, 0.18)',
-            color: canSendMessage.value ? '#fff' : 'var(--ms-modern-text-secondary)',
+            color: canSendMessage.value ? 'var(--ms-room-on-accent, #fff)' : 'var(--ms-modern-text-secondary)',
             cursor: canSendMessage.value ? 'pointer' : 'not-allowed',
             fontFamily: 'var(--ms-modern-font-family)',
             fontSize: '0.84rem',

@@ -30,7 +30,7 @@ const props = defineProps<ModernScreenboardProps>();
   border: 1px solid rgba(148, 163, 184, 0.18) !important;
   border-radius: 28px !important;
   background:
-    radial-gradient(circle at top right, rgba(59, 130, 246, 0.2), transparent 34%),
+    radial-gradient(circle at top right, rgba(var(--ms-room-secondary, 59, 130, 246), 0.2), transparent 34%),
     linear-gradient(180deg, rgba(15, 27, 49, 0.96) 0%, rgba(8, 17, 32, 0.98) 100%) !important;
   box-shadow: var(--ms-modern-shadow-elevated, 0 24px 60px rgba(2, 8, 23, 0.36));
   backdrop-filter: blur(18px);
@@ -60,7 +60,7 @@ const props = defineProps<ModernScreenboardProps>();
 .ms-modern-screenboard-shell :deep(#annotateScreen:hover),
 .ms-modern-screenboard-shell :deep(#toolbarToggleScreen:hover) {
   background: rgba(30, 41, 59, 0.9) !important;
-  border-color: rgba(96, 165, 250, 0.28) !important;
+  border-color: rgba(var(--ms-room-secondary, 96, 165, 250), 0.28) !important;
 }
 
 .ms-modern-screenboard-shell :deep(.toolbarScreen) {
@@ -88,7 +88,7 @@ const props = defineProps<ModernScreenboardProps>();
 }
 
 .ms-modern-screenboard-shell :deep(.dropdown-item:hover) {
-  background: rgba(37, 99, 235, 0.18) !important;
+  background: rgba(var(--ms-room-secondary, 37, 99, 235), 0.18) !important;
 }
 
 .ms-modern-screenboard-shell :deep(.custom-select) {

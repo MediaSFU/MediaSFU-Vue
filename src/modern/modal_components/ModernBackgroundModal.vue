@@ -48,7 +48,10 @@ import {
 } from 'mediasfu-shared';
 import type { BackgroundModalProps, BackgroundModalPosition } from '../../types/background';
 import { mergeAttrObjects, mergeStyleObjects } from '../display_components/styleUtils';
+import { useRoomTheme } from '../theme/roomColors';
 
+// Drawn on `body`, outside of the room: it brings the room's own colors along.
+const roomTheme = useRoomTheme();
 const props = withDefaults(defineProps<BackgroundModalProps>(), {
   keepProcessingWhenHidden: true,
   renderMode: 'modal',
@@ -1531,7 +1534,7 @@ const defaultSaveButtonProps = computed<ButtonHTMLAttributes>(() => ({
     fontSize: '13px',
     background:
       'linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%)',
-    color: '#ffffff',
+    color: 'var(--ms-room-on-accent, #ffffff)',
     fontFamily: 'var(--ms-modern-font-family)',
     fontWeight: 600,
     boxShadow: 'var(--ms-modern-shadow-soft)',
@@ -1761,7 +1764,7 @@ const createThumbnailNodes = () => {
             display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%',
             fontFamily: 'var(--ms-modern-font-family)', fontSize: '0.85rem', fontWeight: 600,
             color: 'var(--ms-modern-text-primary)', backdropFilter: 'blur(10px)',
-            background: 'linear-gradient(135deg, rgba(96,165,250,.35), rgba(15,23,42,.8))',
+            background: 'linear-gradient(135deg, rgba(var(--ms-room-secondary, 96, 165, 250), .35), rgba(15,23,42,.8))',
           } satisfies CSSProperties,
         },
         'Blur',
@@ -1966,7 +1969,7 @@ const renderOverlayNode = (): VNodeChild => {
     return null;
   }
 
-  return h('div', overlayNodeProps.value, [createContentNode()]);
+  return h('div', roomTheme.value ? mergeAttrObjects({ style: roomTheme.value }, overlayNodeProps.value) : overlayNodeProps.value, [createContentNode()]);
 };
 </script>
 

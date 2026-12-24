@@ -58,8 +58,9 @@ type WebinarProps = Omit<MediasfuGenericOptions, 'defaultEventType'> & {
 
 const props = withDefaults(defineProps<WebinarProps>(), {
   defaultEventType: 'webinar' as EventType,
-  // Vue turns a yes/no option that nobody set into `false`. These three are on by default, as in MediasfuGeneric.
+  // Vue turns a yes/no option that nobody set into `false`. These are on by default, as in MediasfuGeneric.
   returnUI: true,
+  reloadOnExit: true,
   connectMediaSFU: true,
   screenAudioEnabled: undefined,
 })

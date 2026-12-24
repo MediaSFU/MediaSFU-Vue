@@ -3,6 +3,8 @@ import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import type { Component } from 'vue'
 
 export interface CustomButton {
+  /** What the button is for. `config.hide` finds it by this. */
+  part?: string
   action: () => void
   show: boolean
   backgroundColor?: string

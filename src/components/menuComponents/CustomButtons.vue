@@ -155,6 +155,8 @@ import { faSpinner, type IconDefinition } from '@fortawesome/free-solid-svg-icon
  * ```
  */
 export interface CustomButton {
+  /** What the button is for. `config.hide` finds it by this. */
+  part?: string;
   action: () => void;
   show: boolean;
   backgroundColor?: string;

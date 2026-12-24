@@ -7,8 +7,8 @@
       <div class="ms-modern-prejoin__title-wrap">
         <img
           :src="props.parameters.imgSrc || 'https://mediasfu.com/images/logo192.png'"
-          class="ms-modern-prejoin__logo"
-          alt="MediaSFU"
+          :class="props.plainLogo ? 'ms-modern-prejoin__plain-logo' : 'ms-modern-prejoin__logo'"
+          :alt="props.plainLogo ? '' : 'MediaSFU'"
         >
         <h1 class="ms-modern-prejoin__title">
           {{ isCreateMode ? 'Create a Room' : 'Join a Room' }}
@@ -177,6 +177,10 @@ export interface ModernPreJoinPageProps {
   joinMediaSFURoom?: JoinRoomOnMediaSFUType;
   /** Called when a room could not be created or joined. */
   onPreJoinError?: OnPreJoinErrorType;
+  /** What the form starts with. The person can still change everything. */
+  prefill?: { meetingID?: string; userName?: string; eventType?: EventType; duration?: number; capacity?: number };
+  /** Show the logo as it is, wide logos too, not inside a round frame. */
+  plainLogo?: boolean;
 }
 
 const props = withDefaults(defineProps<ModernPreJoinPageProps>(), {
@@ -187,6 +191,8 @@ const props = withDefaults(defineProps<ModernPreJoinPageProps>(), {
   returnUI: true,
   noUIPreJoinOptions: undefined,
   onPreJoinError: undefined,
+  prefill: undefined,
+  plainLogo: false,
   // A function option takes its default as it is: `() => fn` would hand out a function that returns fn, and nothing is sent.
   createMediaSFURoom: createRoomOnMediaSFU,
   joinMediaSFURoom: joinRoomOnMediaSFU,
@@ -195,21 +201,41 @@ const props = withDefaults(defineProps<ModernPreJoinPageProps>(), {
 const effectiveReturnUI = computed(() => props.returnUI || !props.noUIPreJoinOptions);
 
 const isCreateMode = ref(false);
-const name = ref('');
-const duration = ref('');
-const eventType = ref<EventType | ''>(props.parameters.eventType ?? '');
-const capacity = ref('');
-const eventID = ref('');
+const name = ref(props.prefill?.userName ?? '');
+const duration = ref(props.prefill?.duration ? String(props.prefill.duration) : '');
+const eventType = ref<EventType | ''>(props.prefill?.eventType ?? props.parameters.eventType ?? '');
+const capacity = ref(props.prefill?.capacity ? String(props.prefill.capacity) : '');
+const eventID = ref(props.prefill?.meetingID ?? '');
 const error = ref('');
 // Inside a `catch (error)` the name above is hidden.
 const reportFailure = (message: string) => {
   error.value = message;
 };
 let attempt: 'create' | 'join' | 'start' = 'start';
+// The server's own code and status, for an app that acts on them.
+let refusal: { code?: string; status?: number } = {};
+// A room on your own server may open one in the cloud beside it. When that part fails, the person still gets in, so these
+// alerts are no reason to tell the app that its room did not start.
+let sideAlerts = 0;
+const keepRefusal = <Request, Answer extends { success: boolean; data: unknown }>(
+  ask: (request: Request) => Promise<Answer>,
+  beside = false,
+) =>
+  async (request: Request): Promise<Answer> => {
+    refusal = {};
+    const answer = await ask(request);
+    if (beside) {
+      sideAlerts = answer.success ? 1 : 2;
+      return answer;
+    }
+    const { code, status } = (answer.success ? {} : answer.data ?? {}) as { code?: string; status?: number };
+    refusal = { ...(code ? { code } : {}), ...(status ? { status } : {}) };
+    return answer;
+  };
 // Every failure passes here, so an app without the form is told as well.
 const report = (message: string) =>
   reportPreJoinError(
-    { action: attempt, message: message.trim() },
+    { action: attempt, message: message.trim(), ...refusal },
     { returnUI: effectiveReturnUI.value, onPreJoinError: props.onPreJoinError },
   );
 watch(error, (message) => {
@@ -300,8 +326,13 @@ const createLoadingTransitionParameters = () => {
       ...props.parameters,
       // The shared create and join functions tell a failure as an alert, which nobody sees without the room's screen.
       showAlert: (alert) => {
-        if (alert.type === 'danger') report(alert.message);
+        if (sideAlerts > 0) sideAlerts -= 1;
+        else if (alert.type === 'danger') report(alert.message);
         props.parameters.showAlert?.(alert);
+      },
+      updateLocalSocket: (value) => {
+        sideAlerts = 0;
+        props.parameters.updateLocalSocket?.(value);
       },
       updateValidated: (value: boolean) => {
         if (value) {
@@ -338,7 +369,8 @@ const handleToggleMode = () => {
 watch(
   () => props.parameters.eventType,
   (nextEventType) => {
-    if (!nextEventType) {
+    // The kind the app asked for stays, until the person chooses another.
+    if (!nextEventType || props.prefill?.eventType) {
       return;
     }
 
@@ -402,7 +434,7 @@ const onCreateRoom = async () => {
       parameters: loadingTransition.parameters,
       initSocket: initSocket.value as unknown as MediaSFUSocket | undefined,
       localData: localData.value,
-      createMediaSFURoom: props.createMediaSFURoom!,
+      createMediaSFURoom: keepRefusal(props.createMediaSFURoom!, props.localLink.length > 0),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unable to create room.';
@@ -460,7 +492,7 @@ const onJoinRoom = async () => {
       parameters: loadingTransition.parameters,
       initSocket: initSocket.value as unknown as MediaSFUSocket | undefined,
       localData: localData.value,
-      joinMediaSFURoom: props.joinMediaSFURoom!,
+      joinMediaSFURoom: keepRefusal(props.joinMediaSFURoom!),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unable to join room.';
@@ -586,6 +618,12 @@ onMounted(() => {
   height: clamp(60px, 10vw, 80px);
   border-radius: 22px;
   box-shadow: 0 18px 40px rgba(2, 8, 23, 0.28);
+}
+
+.ms-modern-prejoin__plain-logo {
+  max-width: 220px;
+  max-height: 64px;
+  object-fit: contain;
 }
 
 .ms-modern-prejoin__title {

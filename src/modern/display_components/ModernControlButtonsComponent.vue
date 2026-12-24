@@ -146,7 +146,7 @@ const isButtonActive = (button: ModernButton) => button.active === true;
 const isButtonDisabled = (button: ModernButton) =>
   button.disabled === true || button.buttonProps?.disabled === true || props.buttonProps?.disabled === true;
 
-const getActiveColor = (button: ModernButton) => button.activeColor || '#6366f1';
+const getActiveColor = (button: ModernButton) => button.activeColor || 'rgb(var(--ms-room-primary, 99, 102, 241))';
 
 const getInactiveColor = (button: ModernButton) =>
   button.inActiveColor || button.color || props.buttonColor || (props.isDarkMode ? 'rgba(255, 255, 255, 0.82)' : 'rgba(15, 23, 42, 0.72)');

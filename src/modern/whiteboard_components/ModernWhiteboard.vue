@@ -24,7 +24,7 @@ const props = defineProps<WhiteboardProps>();
   border: 1px solid var(--ms-modern-panel-border, rgba(148, 163, 184, 0.18)) !important;
   border-radius: 28px !important;
   background:
-    radial-gradient(circle at top right, rgba(59, 130, 246, 0.14), transparent 36%),
+    radial-gradient(circle at top right, rgba(var(--ms-room-secondary, 59, 130, 246), 0.14), transparent 36%),
     linear-gradient(
       180deg,
       var(--ms-modern-panel-surface-elevated, rgba(15, 27, 49, 0.9)) 0%,
@@ -74,7 +74,7 @@ const props = defineProps<WhiteboardProps>();
     var(--ms-modern-accent, #06b6d4) 100%
   ) !important;
   border-color: transparent !important;
-  color: #ffffff !important;
+  color: var(--ms-room-on-accent, #ffffff) !important;
 }
 
 .ms-modern-whiteboard-shell :deep(.toolbar) {
@@ -110,7 +110,7 @@ const props = defineProps<WhiteboardProps>();
 
 .ms-modern-whiteboard-shell :deep(.dropdown-menu button:hover),
 .ms-modern-whiteboard-shell :deep(.dropdown-item:hover) {
-  background: rgba(59, 130, 246, 0.14) !important;
+  background: rgba(var(--ms-room-secondary, 59, 130, 246), 0.14) !important;
   color: var(--ms-modern-text-primary, #f8fafc) !important;
 }
 

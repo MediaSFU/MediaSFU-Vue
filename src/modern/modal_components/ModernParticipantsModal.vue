@@ -464,12 +464,12 @@ const renderEmbeddedActionButton = (
     ? 'rgba(239, 68, 68, 0.12)'
     : tone === 'muted'
       ? 'rgba(148, 163, 184, 0.16)'
-      : 'rgba(59, 130, 246, 0.12)';
+      : 'rgba(var(--ms-room-secondary, 59, 130, 246), 0.12)';
   const borderColor = tone === 'danger'
     ? 'rgba(239, 68, 68, 0.28)'
     : tone === 'muted'
       ? 'rgba(148, 163, 184, 0.22)'
-      : 'rgba(59, 130, 246, 0.2)';
+      : 'rgba(var(--ms-room-secondary, 59, 130, 246), 0.2)';
   const textColor = tone === 'danger'
     ? '#ef4444'
     : tone === 'muted'
@@ -597,7 +597,7 @@ const renderEmbeddedParticipantRow = (participant: Participant) => {
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(14, 165, 233, 0.18) 100%)',
+          background: 'linear-gradient(135deg, rgba(var(--ms-room-secondary, 59, 130, 246), 0.2) 0%, rgba(var(--ms-room-secondary, 14, 165, 233), 0.18) 100%)',
           color: 'var(--ms-modern-text-primary)',
           fontFamily: 'var(--ms-modern-font-family)',
           fontWeight: 700,
@@ -726,8 +726,8 @@ const renderEmbeddedContent = (_options: { defaultContent: VNodeChild; counter: 
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            background: 'rgba(59, 130, 246, 0.12)',
-            color: 'var(--ms-modern-brand-primary)',
+            background: 'rgba(var(--ms-room-secondary, 59, 130, 246), 0.12)',
+            color: 'var(--ms-room-accent-text, var(--ms-modern-brand-primary))',
             flexShrink: 0,
           } satisfies CSSProperties,
         }, [h(FontAwesomeIcon, { icon: faUsers })]),
@@ -766,6 +766,7 @@ const renderEmbeddedContent = (_options: { defaultContent: VNodeChild; counter: 
       ...resolvedBodyProps.value,
       style: {
         ...((resolvedBodyProps.value.style as CSSProperties | undefined) ?? {}),
+        paddingTop: '16px',
         overflow: 'hidden',
       } satisfies CSSProperties,
     }, [
@@ -857,7 +858,7 @@ const mergedProps = computed(() => ({
 
 :deep(.ms-modern-participants-modal__content--embedded .participants-counter) {
   background: linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 100%) !important;
-  color: #fff !important;
+  color: var(--ms-room-on-accent, #fff) !important;
   border-radius: 999px !important;
 }
 

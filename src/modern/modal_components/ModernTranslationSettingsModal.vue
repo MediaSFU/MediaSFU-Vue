@@ -1686,9 +1686,9 @@ const handleApply = async () => {
 }
 
 .ms-modern-translation__tab-button[data-active='true'] {
-  background: rgba(59, 130, 246, 0.08);
-  border-bottom-color: var(--ms-modern-brand-primary);
-  color: var(--ms-modern-brand-primary);
+  background: rgba(var(--ms-room-secondary, 59, 130, 246), 0.08);
+  border-bottom-color: var(--ms-room-accent-text, var(--ms-modern-brand-primary));
+  color: var(--ms-room-accent-text, var(--ms-modern-brand-primary));
 }
 
 .ms-modern-translation__scroll {
@@ -1794,8 +1794,8 @@ const handleApply = async () => {
 }
 
 .ms-modern-translation__status {
-  border: 1px solid rgba(59, 130, 246, 0.18);
-  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(var(--ms-room-secondary, 59, 130, 246), 0.18);
+  background: rgba(var(--ms-room-secondary, 59, 130, 246), 0.08);
   color: var(--ms-modern-text-primary);
 }
 
@@ -1847,7 +1847,7 @@ const handleApply = async () => {
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--ms-modern-brand-primary);
+  color: var(--ms-room-accent-text, var(--ms-modern-brand-primary));
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
@@ -1906,7 +1906,7 @@ const handleApply = async () => {
 .ms-modern-translation__pill-button[data-active='true'] {
   background: var(--ms-modern-brand-primary);
   border-color: var(--ms-modern-brand-primary);
-  color: #fff;
+  color: var(--ms-room-on-accent, #fff);
   box-shadow: none;
 }
 
@@ -1930,8 +1930,8 @@ const handleApply = async () => {
 
 .ms-modern-translation__voice-choice[data-active='true'],
 .ms-modern-translation__clone-choice[data-active='true'] {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(14, 165, 233, 0.12) 100%);
-  border-color: rgba(59, 130, 246, 0.42);
+  background: linear-gradient(135deg, rgba(var(--ms-room-secondary, 59, 130, 246), 0.2) 0%, rgba(var(--ms-room-secondary, 14, 165, 233), 0.12) 100%);
+  border-color: rgba(var(--ms-room-secondary, 59, 130, 246), 0.42);
 }
 
 .ms-modern-translation__voice-choice span {
@@ -1970,7 +1970,7 @@ const handleApply = async () => {
 .ms-modern-translation__clone-badge {
   padding: 4px 8px;
   border-radius: 999px;
-  background: rgba(14, 165, 233, 0.14);
+  background: rgba(var(--ms-room-secondary, 14, 165, 233), 0.14);
   color: var(--ms-modern-text-primary);
   font-size: 0.74rem;
   font-weight: 700;
@@ -1985,7 +1985,7 @@ const handleApply = async () => {
   padding: 0 14px;
   border-radius: 999px;
   background: linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 100%);
-  color: #fff;
+  color: var(--ms-room-on-accent, #fff);
   font-size: 0.82rem;
   font-weight: 700;
   text-decoration: none;
@@ -2076,7 +2076,7 @@ const handleApply = async () => {
 
 .ms-modern-translation__action-button--primary {
   background: var(--ms-modern-brand-primary);
-  color: #fff;
+  color: var(--ms-room-on-accent, #fff);
   box-shadow: none;
 }
 

@@ -434,6 +434,7 @@ const mergedProps = computed(() => ({
 :deep(.ms-modern-menu-modal__share-card),
 :deep(.ms-modern-menu-modal__actions-card) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -544,10 +545,10 @@ const mergedProps = computed(() => ({
   min-width: 68px;
   height: 32px;
   padding: 0 12px;
-  border: 1px solid rgba(99, 102, 241, 0.32);
+  border: 1px solid rgba(var(--ms-room-primary, 99, 102, 241), 0.32);
   border-radius: 999px;
-  background: rgba(99, 102, 241, 0.18);
-  color: #c7d2fe;
+  background: rgba(var(--ms-room-primary, 99, 102, 241), 0.18);
+  color: rgb(var(--ms-room-link, 199, 210, 254));
   font-family: var(--ms-modern-font-family);
   font-size: 12px;
   font-weight: 700;
@@ -594,13 +595,14 @@ const mergedProps = computed(() => ({
 }
 
 :deep(.ms-modern-menu-modal__content .buttonContent) {
+  align-items: center !important;
   gap: 8px;
   justify-content: flex-start !important;
   width: 100%;
 }
 
 :deep(.ms-modern-menu-modal__content .buttonContent svg) {
-  color: #c7d2fe !important;
+  color: rgb(var(--ms-room-link, 199, 210, 254)) !important;
 }
 
 :deep(.ms-modern-menu-modal__content .customButtonText) {
@@ -656,14 +658,14 @@ const mergedProps = computed(() => ({
   width: 40px !important;
   min-width: 40px !important;
   height: 40px !important;
-  border: 1px solid rgba(99, 102, 241, 0.35) !important;
+  border: 1px solid rgba(var(--ms-room-primary, 99, 102, 241), 0.35) !important;
   border-radius: 10px !important;
-  background: rgba(99, 102, 241, 0.18) !important;
-  color: #c7d2fe !important;
+  background: rgba(var(--ms-room-primary, 99, 102, 241), 0.18) !important;
+  color: rgb(var(--ms-room-link, 199, 210, 254)) !important;
 }
 
 :deep(.ms-modern-menu-modal__content .copy-button:hover) {
-  background: rgba(99, 102, 241, 0.28) !important;
+  background: rgba(var(--ms-room-primary, 99, 102, 241), 0.28) !important;
 }
 
 :deep(.ms-modern-menu-modal__content .share-buttons-container) {

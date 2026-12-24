@@ -347,11 +347,11 @@ const getTabButtonStyle = (tab: RecordingTab): CSSProperties => ({
       : 'var(--ms-modern-text-secondary)',
   background:
     activeTab.value === tab
-      ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.18) 0%, rgba(59, 130, 246, 0.14) 55%, rgba(6, 182, 212, 0.16) 100%)'
+      ? 'linear-gradient(135deg, rgba(var(--ms-room-primary, 99, 102, 241), 0.18) 0%, rgba(var(--ms-room-secondary, 59, 130, 246), 0.14) 55%, rgba(var(--ms-room-secondary, 6, 182, 212), 0.16) 100%)'
       : 'transparent',
   boxShadow:
     activeTab.value === tab
-      ? '0 10px 24px rgba(59, 130, 246, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.12)'
+      ? '0 10px 24px rgba(var(--ms-room-secondary, 59, 130, 246), 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.12)'
       : 'none',
 });
 
@@ -457,7 +457,7 @@ const startButtonStyle = computed<CSSProperties>(() => ({
   background:
     'linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%)',
   boxShadow: 'var(--ms-modern-shadow-soft)',
-  color: 'var(--ms-modern-text-primary)',
+  color: 'var(--ms-room-on-accent, var(--ms-modern-text-primary))',
   cursor: 'pointer',
   fontFamily: 'var(--ms-modern-font-family)',
   fontSize: isCompactViewport.value ? '0.9rem' : '0.94rem',

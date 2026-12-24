@@ -334,7 +334,7 @@ const defaultSaveButtonProps = computed<ButtonHTMLAttributes>(() => ({
     paddingInline: '18px',
     background:
       'linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%)',
-    color: 'var(--ms-modern-text-primary)',
+    color: 'var(--ms-room-on-accent, var(--ms-modern-text-primary))',
     fontFamily: 'var(--ms-modern-font-family)',
     fontWeight: 700,
     boxShadow: 'var(--ms-modern-shadow-soft)',
@@ -466,7 +466,7 @@ const mergedProps = computed(() => ({
   justify-content: center;
   border-radius: 12px;
   background: color-mix(in srgb, var(--ms-modern-brand-primary) 16%, transparent);
-  color: var(--ms-modern-brand-primary);
+  color: var(--ms-room-accent-text, var(--ms-modern-brand-primary));
 }
 
 :deep(.ms-modern-event-settings__section-title) {

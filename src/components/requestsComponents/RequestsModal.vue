@@ -536,8 +536,9 @@ const overlayNode = computed(() => {
     return title === false || title == null ? 'Requests' : props.title;
   })();
 
-  const { class: overlayClassName, ...restOverlayProps } = props.overlayProps ?? {};
-  const { class: contentClassName, ...restContentProps } = props.contentProps ?? {};
+  // Their style is already part of overlayStyle and contentStyle. Given again it would replace them, and the window would never hide.
+  const { class: overlayClassName, style: _overlayStyle, ...restOverlayProps } = props.overlayProps ?? {};
+  const { class: contentClassName, style: _contentStyle, ...restContentProps } = props.contentProps ?? {};
   const { class: headerClassName, style: headerStyleOverrides, ...restHeaderProps } = props.headerProps ?? {};
   const { class: titleClassName, style: titleStyleOverrides, ...restTitleProps } = props.titleProps ?? {};
   const { class: badgeWrapperClassName, style: badgeWrapperStyleOverrides, ...restBadgeWrapperProps } = props.badgeWrapperProps ?? {};

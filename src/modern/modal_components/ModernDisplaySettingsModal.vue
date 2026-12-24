@@ -208,7 +208,7 @@ export interface ModernDisplaySettingsModalProps {
 const props = defineProps<ModernDisplaySettingsModalProps>();
 
 const onModifyDisplaySettings = computed(() => props.onModifyDisplaySettings ?? modifyDisplaySettings);
-const accentColor = computed(() => props.backgroundColor ?? 'var(--ms-modern-accent)');
+const accentColor = computed(() => `var(--ms-room-fill, ${props.backgroundColor ?? 'var(--ms-modern-accent)'})`);
 const position = computed(() => props.position ?? 'topRight');
 const isEmbeddedMode = computed(() => props.renderMode === 'sidebar' || props.renderMode === 'inline');
 
@@ -338,7 +338,7 @@ const handleSaveSettings = async () => {
   height: 38px;
   border-radius: 12px;
   background: linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 60%, var(--ms-local-accent, var(--ms-modern-accent)) 100%);
-  color: var(--ms-modern-text-primary);
+  color: var(--ms-room-on-accent, var(--ms-modern-text-primary));
   box-shadow: var(--ms-modern-shadow-soft);
 }
 
@@ -543,7 +543,7 @@ const handleSaveSettings = async () => {
   border-radius: 9999px;
   background:
     linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-local-accent, var(--ms-modern-accent)) 100%);
-  color: var(--ms-modern-text-primary);
+  color: var(--ms-room-on-accent, var(--ms-modern-text-primary));
   font-family: var(--ms-modern-font-family);
   font-size: 0.92rem;
   font-weight: 700;

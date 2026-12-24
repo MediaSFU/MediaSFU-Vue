@@ -189,7 +189,7 @@ const mergedProps = computed(() => ({
 
 <style scoped>
 :deep(.ms-panelists-modal__eyebrow) {
-  color: rgba(191, 219, 254, 0.72);
+  color: rgba(var(--ms-room-link, 191, 219, 254), 0.72);
 }
 
 :deep(.ms-panelists-modal__focus-status) {
@@ -228,7 +228,7 @@ const mergedProps = computed(() => ({
 
 :deep(.ms-panelists-modal__action-button--primary) {
   background: linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 100%);
-  color: #fff;
+  color: var(--ms-room-on-accent, #fff);
   box-shadow: var(--ms-modern-shadow-soft);
 }
 

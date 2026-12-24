@@ -39,7 +39,7 @@ withDefaults(
 
 .ms-modern-surface--elevated {
   background:
-    linear-gradient(180deg, rgba(99, 102, 241, 0.08), rgba(255, 255, 255, 0)),
+    linear-gradient(180deg, rgba(var(--ms-room-primary, 99, 102, 241), 0.08), rgba(255, 255, 255, 0)),
     var(--ms-modern-panel-surface-elevated);
   border-color: var(--ms-modern-panel-border-strong);
   box-shadow: var(--ms-modern-shadow-elevated);
@@ -54,6 +54,6 @@ withDefaults(
 
 .ms-modern-surface--interactive:hover {
   transform: translateY(-2px);
-  border-color: rgba(99, 102, 241, 0.42);
+  border-color: rgba(var(--ms-room-primary, 99, 102, 241), 0.42);
 }
 </style>

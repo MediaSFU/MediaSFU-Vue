@@ -249,7 +249,7 @@
           <span
             :style="{
               color: message.sender === member
-                ? 'var(--ms-message-bubble-own-text, #ffffff)'
+                ? 'var(--ms-message-bubble-own-text, var(--ms-room-on-accent, #ffffff))'
                 : 'var(--ms-message-bubble-text, var(--ms-modern-text-primary, #0f172a))',
               lineHeight: 1.5,
             }"
@@ -269,8 +269,8 @@
         alignItems: 'center',
         gap: '4px',
         padding: '8px 10px',
-        backgroundColor: 'var(--ms-message-reply-background, rgba(59, 130, 246, 0.08))',
-        border: '1px solid var(--ms-message-reply-border, rgba(59, 130, 246, 0.18))',
+        backgroundColor: 'var(--ms-message-reply-background, rgba(var(--ms-room-secondary, 59, 130, 246), 0.08))',
+        border: '1px solid var(--ms-message-reply-border, rgba(var(--ms-room-secondary, 59, 130, 246), 0.18))',
         borderRadius: '12px',
         marginBottom: '8px',
       }"
@@ -287,7 +287,7 @@
       </span>
       <span
         :style="{
-          color: 'var(--ms-modern-brand-secondary, #2563eb)',
+          color: 'var(--ms-room-accent-text, var(--ms-modern-brand-secondary, #2563eb))',
           fontSize: '0.72rem',
           fontWeight: 700,
         }"
@@ -317,7 +317,7 @@
           <font-awesome-icon
             :icon="faPaperPlane"
             size="sm"
-            color="white"
+            color="var(--ms-room-on-accent, white)"
           />
         </button>
       </div>
@@ -456,7 +456,7 @@ const styles: Record<string, CSSProperties> = {
     gap: '6px',
     fontSize: '0.78rem',
     fontWeight: 700,
-    color: 'var(--ms-modern-brand-secondary, #2563eb)',
+    color: 'var(--ms-room-accent-text, var(--ms-modern-brand-secondary, #2563eb))',
   },
   privacyInfoBoxHeader: {
     display: 'flex',

@@ -18,6 +18,8 @@ import ModernTooltip from '../primitives/ModernTooltip.vue';
 import { mergeAttrObjects, mergeStyleObjects } from './styleUtils';
 
 export interface ButtonTouch {
+  /** What the button is for. `config.hide` finds it by this. */
+  part?: string;
   name?: string;
   icon?: IconDefinition;
   alternateIcon?: IconDefinition;

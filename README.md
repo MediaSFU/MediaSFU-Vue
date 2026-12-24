@@ -92,49 +92,147 @@ $0.25 a minute. On any paid plan, and we turn it on for your account when you as
 
 | Goal | Start with |
 | --- | --- |
-| Ship a complete room quickly | `MediasfuGeneric`, `MediasfuConference`, `MediasfuWebinar`, `MediasfuBroadcast`, or `MediasfuChat` |
+| Ship a complete room in one line | `MediasfuRoom` |
+| Use a classic room for one kind of event | `MediasfuGeneric`, `MediasfuConference`, `MediasfuWebinar`, `MediasfuBroadcast`, or `MediasfuChat` |
 | Use the premium themed shell | `ModernMediasfuGeneric` |
 | Brand selected cards, controls, or modals | `uiOverrides` and custom card props |
 | Replace the complete visible workspace | `customComponent` |
-| Own rendering, state, and controls | `:return-u-i="false"` with `useMediasfuHeadless()` |
+| Own rendering, state, and controls | `useMediasfuRoom()`, or `:return-u-i="false"` with `useMediasfuHeadless()` |
 
 ## First working room
 
 ```vue
 <script setup lang="ts">
-import { ModernMediasfuGeneric } from 'mediasfu-vue';
+import { MediasfuRoom } from 'mediasfu-vue';
 </script>
 
 <template>
-  <ModernMediasfuGeneric
-    :credentials="{ apiUserName: 'your-api-username', apiKey: 'your-64-character-api-key' }"
+  <MediasfuRoom :credentials="{ apiUserName: 'your-api-username', apiKey: 'your-64-character-api-key' }" />
+</template>
+```
+
+That is a complete room: the Create / Join form, video, chat, screen sharing and leave.
+
+**In your app, the key stays on your server.** Give the address of your two routes in place of `credentials`. With a
+name, the person goes straight in:
+
+```vue
+<script setup lang="ts">
+import { MediasfuRoom } from 'mediasfu-vue';
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
+</script>
+
+<template>
+  <!-- preset: call, meeting, webinar, broadcast or audio -->
+  <!-- Leave out room to create one. Leave out name to show the form. -->
+  <MediasfuRoom
+    preset="call"
+    room="p12345678"
+    name="ava"
+    server="/api/mediasfu"
+    :config="{
+      logo: '/logo.svg',
+      colors: { accent: '#0f766e', background: '#06121a' },
+      hide: ['record', 'polls'],
+      start: { microphone: true, camera: true },
+    }"
+    @error="(error) => console.warn(error.message)"
+    @ended="router.push('/thank-you')"
   />
 </template>
 ```
+
+Everything is optional, and your editor offers every value. `MediasfuRoom` also takes all options of
+`ModernMediasfuGeneric`, the room underneath it, such as `:ui-overrides`. Rooms you already have keep working as they are.
+
+`server="/api/mediasfu"` sends `POST /api/mediasfu/create-room` and `POST /api/mediasfu/join-room` with the room request as
+JSON. Your routes add your key, pass the request to MediaSFU, and answer `{ success: true, data }` with MediaSFU's answer in
+`data`, or `{ success: false, error }`. The [guide](https://mediasfu.com/docs/usage/secure-backend-proxy/) has the complete
+server to copy. What people may do in the room, and sign language, are decided there too: they are fields of the create
+request. Send your own sign-in along with
+`:server="{ url: '/api/mediasfu', headers: () => ({ Authorization: token }) }"`.
 
 Use inline credentials only on your own computer: anyone who opens the page can read them. For
 MediaSFU Open, pass `local-link` instead.
 
 ### The options you need first
 
-| You want to | Option |
-| --- | --- |
-| Try it on your own computer | `:credentials` |
-| Keep the key on your server | `:create-media-s-f-u-room` and `:join-media-s-f-u-room`, both |
-| Skip the form: name and room come from your app | `:return-u-i="false"` with `:no-u-i-pre-join-options` ([example](#skip-the-join-form)) |
-| Know why a room did not start | `@pre-join-error` |
-| Know when the call is over | `@room-ended` |
-| Show your own logo on the form | `img-src` |
-| Replace a button, a card or a window | `:ui-overrides` |
-| Change colors, spacing and font | the `--ms-modern-...` variables ([example](#colors-and-font)) |
-| Put the room into a part of your page | `:container-width-fraction`, `:container-height-fraction` |
+| You want to | `MediasfuRoom` | `ModernMediasfuGeneric` |
+| --- | --- | --- |
+| Try it on your own computer | `:credentials` | `:credentials` |
+| Keep the key on your server | `server` | `:create-media-s-f-u-room` and `:join-media-s-f-u-room`, both |
+| Skip the form: name and room come from your app | `name` and `room` | [example](#skip-the-join-form) |
+| Say how long a new room lasts and how many fit | `:new-room="{ duration: 60, capacity: 10 }"` | in `:no-u-i-pre-join-options` |
+| Show your logo, your colors, a light room | `:config` | `:config` |
+| Leave out buttons | `config.hide`, or a `preset` | `config.hide` |
+| Start with the microphone or camera on | `config.start` | `config.start` |
+| Know why a room did not start | `@error` | `@pre-join-error` |
+| Know when the call is over | `@ended` | `@room-ended`, with `:reload-on-exit="false"` |
+| Replace a button, a card or a window | `:ui-overrides` | `:ui-overrides` |
+| Change every color, spacing and font | the `--ms-modern-...` variables ([example](#colors-and-font)) | the same |
+| Use your own MediaSFU Open server | `local-link` | `local-link` |
+| Put the room into a part of your page | `:container-width-fraction`, `:container-height-fraction` | the same |
+| Build every screen yourself | [`useMediasfuRoom()`](#your-own-screens) | `useMediasfuHeadless()` |
 
 In a template, `returnUI` is written `return-u-i` and `createMediaSFURoom` is `create-media-s-f-u-room`: every capital
-letter gets its own dash.
+letter gets its own dash. A misspelt option of `MediasfuRoom` is named in the browser console.
+
+### Your own screens
+
+The people, their video, the controls and the error in one call. `engine` is the connection and everybody's sound; put it
+anywhere, it shows nothing:
+
+```vue
+<script setup lang="ts">
+import { useMediasfuRoom } from 'mediasfu-vue';
+import Tile from './Tile.vue';
+
+const { engine, people, controls, micOn, error } = useMediasfuRoom({
+  room: 'p12345678',
+  name: 'ava',
+  server: '/api/mediasfu',
+});
+</script>
+
+<template>
+  <component :is="engine" />
+  <Tile v-for="person in people" :key="person.name" :person="person" />
+  <button @click="controls.toggleMic()">{{ micOn ? 'Mute' : 'Unmute' }}</button>
+  <p v-if="error">{{ error.message }}</p>
+</template>
+```
+
+`Tile` is yours: `person.video` is a stream for a `<video>` (`:srcObject="person.video"`), or `null` while the camera is
+off. After an error or after leaving, `retry()` starts again. `ended` says that the person is out of the room.
+
+### Hide a button
+
+```vue
+<MediasfuRoom server="/api/mediasfu" :config="{ hide: ['screenShare', 'record'] }" />
+```
+
+The parts are `microphone`, `camera`, `screenShare`, `leave`, `people`, `chat`, `menu`, `record`, `polls`, `whiteboard`,
+`breakoutRooms`, `translation`, `invite`, `devices`, `display`, `theme`, `eventSettings`, `requests`, `waiting`, `coHost`,
+`permissions` and `panelists`. Hiding a button does not take the right away: set that when your server creates the room, or
+as the host.
+
+### Know when the room ended
+
+```vue
+<ModernMediasfuGeneric :reload-on-exit="false" @room-ended="router.push('/thank-you')" />
+```
+
+`@room-ended` runs once when this person is out of the room: they left, were removed, or the room ended. By default the
+page reloads after a call. `:reload-on-exit="false"` keeps your app where it is. `MediasfuRoom` never reloads the page.
+
+When your app takes `MediasfuRoom` (or the `engine` of your own screens) off the page, the person leaves the call:
+microphone, camera and connection stop. For `ModernMediasfuGeneric`, turn it on with `leave-on-unmount`.
 
 ### Skip the join form
 
-Your app knows the person and the room. This starts the room from there and shows the complete MediaSFU screen:
+`<MediasfuRoom :room="roomName" :name="userName" server="/api/mediasfu" />` does it. With `ModernMediasfuGeneric`:
 
 ```vue
 <script setup lang="ts">
@@ -183,7 +281,8 @@ Every room reads its look from CSS variables. Set the ones you want in your own 
 }
 ```
 
-The full list is in `node_modules/mediasfu-vue/src/modern/theme/variables.css`.
+The full list is in `node_modules/mediasfu-vue/src/modern/theme/variables.css`. For two colors in one room only, use
+`config.colors`: everything else is mixed from them, and text on them stays readable.
 
 **MediaSFU Open is your own running media server.** You deploy and operate it,
 then point `local-link` at that server's reachable URL. The prop does not start
@@ -192,7 +291,7 @@ the same machine.
 
 ## Secure create/join proxy for production
 
-For a public app, pass both room callbacks and no credentials. Each callback posts only `payload` to your
+`MediasfuRoom` with `server` does this for you. With the other rooms, pass both room callbacks and no credentials. Each callback posts only `payload` to your
 authenticated backend. The backend authorizes the user and adds the real MediaSFU credentials from its private
 environment variables.
 

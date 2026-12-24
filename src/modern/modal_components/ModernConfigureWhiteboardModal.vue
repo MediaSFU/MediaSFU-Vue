@@ -7,6 +7,7 @@
     <div
       v-if="showModal"
       v-bind="modalOverlayProps"
+      :style="roomTheme"
       @click.self="props.onConfigureWhiteboardClose"
     >
       <div v-bind="modalContentProps">
@@ -51,6 +52,7 @@ import type {
   WhiteboardUser,
 } from '../../components/whiteboardComponents/ConfigureWhiteboardModal.vue';
 import { mergeAttrObjects } from '../display_components/styleUtils';
+import { useRoomTheme } from '../theme/roomColors';
 
 type ModernConfigureWhiteboardRenderMode = 'modal' | 'sidebar' | 'inline';
 
@@ -58,6 +60,8 @@ export interface ModernConfigureWhiteboardModalProps extends ConfigureWhiteboard
   renderMode?: ModernConfigureWhiteboardRenderMode;
 }
 
+// Drawn on `body`, outside of the room: it brings the room's own colors along.
+const roomTheme = useRoomTheme();
 const props = defineProps<ModernConfigureWhiteboardModalProps>();
 const isEmbedded = computed(() => props.renderMode === 'sidebar' || props.renderMode === 'inline');
 const showModal = computed(() => !isEmbedded.value && props.isVisible);
@@ -321,7 +325,7 @@ const renderEmbeddedWhiteboardBody = () => {
     paddingInline: '16px',
     background:
       'linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%)',
-    color: 'var(--ms-modern-text-primary)',
+    color: 'var(--ms-room-on-accent, var(--ms-modern-text-primary))',
     fontFamily: 'var(--ms-modern-font-family)',
     fontWeight: 700,
     cursor: isLoading.value ? 'progress' : 'pointer',
@@ -351,7 +355,7 @@ const renderEmbeddedWhiteboardBody = () => {
           ? '1px solid var(--ms-modern-brand-primary)'
           : '1px solid var(--ms-modern-panel-border)',
         background: selected
-          ? 'rgba(59, 130, 246, 0.14)'
+          ? 'rgba(var(--ms-room-secondary, 59, 130, 246), 0.14)'
           : 'var(--ms-modern-panel-surface)',
         color: 'var(--ms-modern-text-primary)',
         cursor: 'pointer',
@@ -469,6 +473,7 @@ const renderEmbeddedWhiteboardBody = () => {
         placeholder: 'Search participants...',
         style: {
           width: '100%',
+          boxSizing: 'border-box',
           minHeight: '44px',
           padding: '0 14px 0 40px',
           borderRadius: '16px',
@@ -705,7 +710,7 @@ const defaultPrimaryButtonProps: ButtonHTMLAttributes = {
     paddingInline: '16px',
     background:
       'linear-gradient(135deg, var(--ms-modern-brand-primary) 0%, var(--ms-modern-brand-secondary) 55%, var(--ms-modern-accent) 100%)',
-    color: 'var(--ms-modern-text-primary)',
+    color: 'var(--ms-room-on-accent, var(--ms-modern-text-primary))',
     fontFamily: 'var(--ms-modern-font-family)',
     fontWeight: 700,
     boxShadow: 'var(--ms-modern-shadow-soft)',
