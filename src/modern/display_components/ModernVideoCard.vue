@@ -321,7 +321,7 @@ const containerMergedStyle = computed<CSSProperties>(() => ({
   borderRadius: '16px',
   backgroundColor: resolvedBackgroundColor.value,
   boxShadow: showWaveformState.value
-    ? '0 0 0 2.5px rgba(34, 197, 94, 0.9), var(--ms-room-card-shadow, 0 18px 44px rgba(15, 23, 42, 0.28))'
+    ? '0 0 0 2.5px var(--ms-room-voice, rgba(34, 197, 94, 0.9)), var(--ms-room-card-shadow, 0 18px 44px rgba(15, 23, 42, 0.28))'
     : 'var(--ms-room-card-shadow, 0 18px 44px rgba(15, 23, 42, 0.28), 0 8px 18px rgba(15, 23, 42, 0.16))',
   transform: isMounted.value ? (isHovered.value ? 'scale(1.01)' : 'scale(1)') : 'scale(0.98)',
   opacity: isMounted.value ? 1 : 0,

@@ -118,6 +118,7 @@ export const roomColorValues = ({ accent, background }: RoomColors = {}, darkMod
       '--ms-room-secondary': (darkMode ? mix(color, WHITE, 0.15) : color).join(', '),
       '--ms-room-link': link.join(', '),
       '--ms-room-accent-text': hex(link),
+      // The bars and the frame of the person who speaks.
       '--ms-room-voice': hex(readableOn(color, behind)),
       '--ms-room-on-accent': hex(contrast(color, LIGHT_TEXT) >= contrast(color, DARK_TEXT) * 0.6 ? LIGHT_TEXT : DARK_TEXT),
     });
