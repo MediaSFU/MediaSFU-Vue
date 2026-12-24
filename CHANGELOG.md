@@ -8,7 +8,7 @@
 - **Voices in your color.** In a room with `config`, the voice bars take your accent color, and names in an audio room have their own corner.
 - **Stay in your app after a call.** `:reload-on-exit="false"` leaves the page as it is when the call is over. The page reloads by default, as before.
 - **Leaving the page leaves the call.** When your app takes `MediasfuRoom` or the engine of `useMediasfuRoom` off the page, the microphone, the camera and the connection stop. For the other rooms, turn it on with `leave-on-unmount`; without it, the call goes on until the page closes, as before.
-- **A failed join is reported as one, in every room.** When the media server refuses a person or cannot be reached, `@pre-join-error` runs once with the reason, and `@room-ended` does not. With `:return-u-i="false"` nothing starts again by itself after it, so a failed join never creates a second room. The error now carries the server's `code` and `status`, too.
+- **A failed join is reported as one, in every room.** When the media server refuses a person or cannot be reached, `@pre-join-error` runs once with the reason in the server's words ("Host has not joined the room yet."), and `@room-ended` does not. With `:return-u-i="false"` nothing starts again by itself after it, so a failed join never creates a second room. The error now carries the server's `code` and `status`, too.
 - **Menu, chat and people beside the videos.** On a wide window the side panel opens next to the videos, which make room for it.
 - **Chat sends with Enter,** and every message in the side panel shows who wrote it.
 - **Requests and co-host windows.** Requests opens and closes as a window on small screens, too, and the co-host window shows its title and the words on its button.

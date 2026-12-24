@@ -1,6 +1,7 @@
 import type { Socket } from "socket.io-client"; // Import the Socket type from the socket.io-client module
 import { joinRoom } from "../../producers/producerEmits/joinRoom"; // Import the joinRoom function from the joinRoom file
 import { joinConRoom } from "mediasfu-shared"; // Import the joinConRoom function from shared
+import { JOIN_FAILED } from "../../methods/utils/joinReason";
 import type { ResponseJoinRoom } from "../../@types/types";
 
 export interface JoinRoomClientOptions {
@@ -74,7 +75,8 @@ export const joinRoomClient = async ({
   } catch (error) {
     // Handle and log errors during the joinRoom process
     console.log(error);
-    throw new Error("Failed to join the room. Please check your connection and try again.");
+    // The same message as ever, with the reason beside it.
+    throw Object.assign(new Error(JOIN_FAILED), { cause: error });
   }
 };
 

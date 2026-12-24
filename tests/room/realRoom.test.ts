@@ -5,6 +5,7 @@ import { defineComponent, h, nextTick, onMounted } from 'vue';
 // The real rooms, without a server: a socket that only remembers who listens, and a join that answers what the test says.
 const server = vi.hoisted(() => ({ join: async (): Promise<any> => ({}) }));
 vi.mock('../../src/ProducerClient/producerClientEmits/joinRoomClient', () => ({ joinRoomClient: () => server.join() }));
+vi.mock('../../src/producers/producerEmits/joinLocalRoom', async (original) => ({ ...(await original() as object), joinLocalRoom: () => server.join() }));
 import MediasfuGeneric from '../../src/components/mediasfuComponents/MediasfuGeneric.vue';
 import MediasfuConference from '../../src/components/mediasfuComponents/MediasfuConference.vue';
 import { ModernMediasfuGeneric, MediasfuRoom, useMediasfuRoom } from '../../src/modern/mediasfu_components';
@@ -77,7 +78,7 @@ const refused = async () => { throw new Error('no answer'); };
 const inRoom = async () => ({ success: true, roomRecvIPs: ['none'], rtpCapabilities: null, meetingRoomParams: {}, recordingParams: {}, isHost: true });
 
 describe('a join the media server refuses', () => {
-  test.each([['no answer', refused, 'Failed to join the room. Please check your connection and try again.'], ['a refusal', async () => ({ success: false, reason: 'You are not in this room.' }), 'You are not in this room.']] as const)(
+  test.each([['no answer', refused, 'no answer'], ['a refusal', async () => ({ success: false, reason: 'You are not in this room.' }), 'You are not in this room.']] as const)(
     '%s: an error, not the end of a call, and nothing starts by itself', async (_n, answer, message) => {
       const error = vi.fn(); const ended = vi.fn();
       const call = await connected(ModernMediasfuGeneric, { returnUI: false, noUIPreJoinOptions: join, onPreJoinError: error, onRoomEnded: ended }, answer);
@@ -88,6 +89,12 @@ describe('a join the media server refuses', () => {
       expect(call.starts()).toBe(1);
       expect(call.socket.connected).toBe(false);
     });
+  test('a room on your own server says why, too', async () => {
+    const error = vi.fn();
+    await connected(ModernMediasfuGeneric, { localLink: 'http://media.example.test', onPreJoinError: error }, async () => { throw { success: false, reason: 'Invalid roomName' }; });
+    await until(() => error.mock.calls.length);
+    expect(error.mock.calls).toEqual([[{ action: 'join', message: 'Invalid roomName' }]]);
+  });
   test.each([['with our screens', {}], ['without', { returnUI: false, noUIPreJoinOptions: join }]])('an app that only joins and listens to neither event keeps what it had, %s', async (_, props) => {
     const call = await connected(ModernMediasfuGeneric, props, refused);
     await wait(300);

@@ -944,6 +944,7 @@ import { streamSuccessScreen } from 'mediasfu-shared';
 import { streamSuccessAudioSwitch } from 'mediasfu-shared';
 import { checkPermission } from 'mediasfu-shared';
 import { getRoomReadiness, reportPreJoinError } from 'mediasfu-shared';
+import { JOIN_FAILED, joinReason } from '../../methods/utils/joinReason';
 import { checkRoomConfig, withoutHidden } from '../../modern/mediasfu_components/roomConfig';
 import type { RoomConfig } from '../../modern/mediasfu_components/roomConfig';
 import { ROOM_THEME, roomColorValues } from '../../modern/theme/roomColors';
@@ -6786,7 +6787,7 @@ async function joinRoom(data: {
     return response;
   } catch (error) {
     console.log('error', error);
-    const message = 'Failed to join the room. Please check your connection and try again.';
+    const message = joinReason(error);
     // With a local room already open, only the extra connection to the cloud is missing.
     if (!roomData.value) closeFailedJoin(message);
     throw new Error(message);
@@ -6852,7 +6853,7 @@ async function join_Room({
       localLink: props.localLink,
       joinMediaSFURoom: props.joinMediaSFURoom,
     }).catch((error: unknown) => {
-      closeFailedJoin('Failed to join the room. Please check your connection and try again.');
+      closeFailedJoin(joinReason(error));
       throw error;
     });
 
@@ -6958,7 +6959,7 @@ async function join_Room({
       }
     }
 
-    if (closeFailedJoin(data?.reason ?? 'Unable to join room.')) {
+    if (closeFailedJoin(data?.reason || JOIN_FAILED)) {
       throw new Error('The room refused the join.');
     }
 

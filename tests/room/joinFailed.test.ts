@@ -4,8 +4,7 @@ import { defineComponent, h, nextTick, ref } from 'vue';
 
 // The app's server gave a room. Then the media server refuses the person, does not answer, or can't be reached at all.
 const media = vi.hoisted(() => ({ connect: async (): Promise<any> => ({}), join: async (): Promise<any> => ({}) }));
-vi.mock('../../src/ProducerClient/producerClientEmits/joinRoomClient', () => ({ joinRoomClient: () => media.join() }));
-vi.mock('mediasfu-shared', async (original) => ({ ...(await original() as object), connectSocket: () => media.connect() }));
+vi.mock('mediasfu-shared', async (original) => ({ ...(await original() as object), connectSocket: () => media.connect(), joinRoom: () => media.join() }));
 import MediasfuBroadcast from '../../src/components/mediasfuComponents/MediasfuBroadcast.vue';
 import MediasfuChat from '../../src/components/mediasfuComponents/MediasfuChat.vue';
 import MediasfuConference from '../../src/components/mediasfuComponents/MediasfuConference.vue';
@@ -37,7 +36,7 @@ afterEach(() => { page?.unmount(); page = undefined; vi.restoreAllMocks(); vi.un
 
 const cases = [
   ['refuses the join', async () => newSocket(), async () => ({ success: false, reason: 'The room is full.' }), /^The room is full\.$/, 'join'],
-  ['does not answer the join', async () => newSocket(), async () => { throw new Error('no answer'); }, /^Failed to join the room\. Please check your connection and try again\.$/, 'join'],
+  ['does not answer the join', async () => newSocket(), async () => { throw new Error('Room server did not respond to the join request.'); }, /^Room server did not respond to the join request\.$/, 'join'],
   ['can not be reached', async () => { throw new Error('unreachable'); }, async () => ({}), /./, null],
 ] as [string, () => Promise<any>, () => Promise<any>, RegExp, string | null][];
 const starts = { create: { action: 'create', userName: 'ava', duration: 30, capacity: 2, eventType: 'conference' }, join: { action: 'join', meetingID: 'p12345678', userName: 'ava' } };
@@ -65,6 +64,19 @@ describe.each(rooms)('%s room without our screens', (_name, Room) => {
     await settle(error);
     expect(requests).toBe(1);
     expect(error).toHaveBeenCalledTimes(1);
+  });
+  test.each([
+    ['the host is not there', new Error('Host has not joined the room yet.'), 'Host has not joined the room yet.'],
+    ['the person is banned', new Error('User is banned.'), 'User is banned.'],
+    ['an answer with a reason', { success: false, reason: 'Invalid roomName' }, 'Invalid roomName'],
+    ['no reason', undefined, 'Failed to join the room. Please check your connection and try again.'],
+    ['a fault in the answer', new TypeError("Cannot read properties of undefined (reading 'banned')"), 'Failed to join the room. Please check your connection and try again.'],
+  ])('says why: %s', async (_, reason, message) => {
+    media.connect = async () => newSocket(); media.join = () => Promise.reject(reason);
+    const error = vi.fn(); const give = async () => answer;
+    page = mount(Room, { props: { returnUI: false, noUIPreJoinOptions: starts.join, joinMediaSFURoom: give, onPreJoinError: error } });
+    await settle(error);
+    expect(error.mock.calls).toEqual([[{ action: 'join', message }]]);
   });
   test('a create that listens to neither event starts once, too', async () => {
     media.connect = cases[0]![1]; media.join = cases[0]![2]; let requests = 0;
@@ -106,6 +118,14 @@ describe.each(cases)('one line: the media server %s', (_how, connect, join, mess
     expect(call.ended.value).toBe(false);
     expect(asked).toHaveLength(1);
   });
+});
+
+test.each([['Host has not joined the room yet.'], ['User is banned.']])('the page of MediasfuRoom says it, too: %s', async (reason) => {
+  media.connect = async () => newSocket(); media.join = () => Promise.reject(new Error(reason));
+  page = mount(MediasfuRoom as any, { props: { server: '/x', name: 'ava', room: 'p12345678' }, attachTo: document.body });
+  await until(() => page!.find('[role=alert].ms-room-panel').exists());
+  expect(page.get('.ms-room-panel').text()).toContain(reason);
+  expect(document.body.textContent).not.toContain('Failed to join the room');
 });
 
 describe('a room on your own server with one in the cloud beside it', () => {
