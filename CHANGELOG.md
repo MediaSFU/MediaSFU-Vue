@@ -26,6 +26,7 @@
 - **A recording can be paused while the camera or microphone is off.** Resuming still asks for it.
 - **A microphone, camera or screen turned on before the room is ready is no longer lost.** It is sent as soon as you are in, and shows as on only then. When it cannot be sent, you are told.
 - **"Same for all" in the translation settings really ends when a person changes to "Per speaker".** Until now the other speakers could go on being translated. When it is too soon for a change, the window stays open and says how long to wait.
+- **The microphone and camera a person chose are the ones that open,** also the first time they are turned on. Chrome used to open the usual ones. When the chosen one is gone, the usual one opens, as before.
 
 ## 1.8.0 — 2026-12-11
 
