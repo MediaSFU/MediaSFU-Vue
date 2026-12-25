@@ -25,6 +25,7 @@
 - **A call survives a longer gap in the network.** When the media connection is lost, the SDK now keeps trying to bring it back for up to ten minutes, instead of about 30 seconds. After about a minute the person sees "Connection lost. Others may not hear or see you. Reconnecting...", and "You are connected again." when it is back. Nobody has to join again.
 - **A recording can be paused while the camera or microphone is off.** Resuming still asks for it.
 - **A microphone, camera or screen turned on before the room is ready is no longer lost.** It is sent as soon as you are in, and shows as on only then. When it cannot be sent, you are told.
+- **"Same for all" in the translation settings really ends when a person changes to "Per speaker".** Until now the other speakers could go on being translated. When it is too soon for a change, the window stays open and says how long to wait.
 
 ## 1.8.0 — 2026-12-11
 

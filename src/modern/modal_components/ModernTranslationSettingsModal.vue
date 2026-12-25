@@ -568,7 +568,7 @@ import {
   faTimes,
   faWandMagicSparkles,
 } from '@fortawesome/free-solid-svg-icons';
-import type { TranslationVoiceConfig } from 'mediasfu-shared';
+import { saveSingleListenChoices, type TranslationVoiceConfig } from 'mediasfu-shared';
 import type {
   TranslationSettingsModalParameters,
   TranslationSettingsModalProps,
@@ -1583,48 +1583,18 @@ const handleApply = async () => {
       params.updateMyDefaultListenLanguage?.(localDefaultListenLanguage.value);
       params.updateListenPreferences?.(() => new Map());
     } else {
-      if ((params.myDefaultListenLanguage ?? null) !== null) {
-        socket.emit('translation:setDefaultListenLanguage', {
-          roomName: params.roomName,
-          language: null,
-        });
-      }
-
-      for (const [speakerId, language] of localListenPreferences.value) {
-        const previousLanguage = previousListenPreferences.get(speakerId);
-        if (previousLanguage === language) {
-          continue;
-        }
-
-        if (previousLanguage) {
-          socket.emit('translation:unsubscribe', {
-            roomName: params.roomName,
-            speakerId,
-            language: previousLanguage,
-          });
-        }
-
-        socket.emit('translation:subscribe', {
-          roomName: params.roomName,
-          speakerId,
-          language,
-        });
-      }
-
-      for (const [speakerId, language] of previousListenPreferences) {
-        if (localListenPreferences.value.has(speakerId)) {
-          continue;
-        }
-
-        socket.emit('translation:unsubscribe', {
-          roomName: params.roomName,
-          speakerId,
-          language,
-        });
-      }
+      const wanted = new Map(localListenPreferences.value);
+      // A language that was on for everyone is turned off first
+      await saveSingleListenChoices({
+        socket,
+        roomName: params.roomName,
+        everyone: params.myDefaultListenLanguage,
+        before: previousListenPreferences,
+        wanted,
+      });
 
       params.updateMyDefaultListenLanguage?.(null);
-      params.updateListenPreferences?.(() => new Map(localListenPreferences.value));
+      params.updateListenPreferences?.(() => wanted);
     }
 
     if (spokenChanged || listenChanged) {
@@ -1632,6 +1602,8 @@ const handleApply = async () => {
     }
 
     handleClose();
+  } catch (error) {
+    notify(error instanceof Error && error.message ? error.message : 'Failed to save settings');
   } finally {
     isSaving.value = false;
   }
