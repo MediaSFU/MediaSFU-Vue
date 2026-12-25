@@ -75,6 +75,7 @@ import {
   defineComponent,
   h,
   isVNode,
+  normalizeClass,
   useSlots,
   type CSSProperties,
   type HTMLAttributes,
@@ -276,18 +277,8 @@ const RenderVNode = defineComponent({
 });
 
 // Helper to join class names
-function joinClassNames(...classes: (string | string[] | undefined)[]): string | undefined {
-  const result: string[] = [];
-  classes.forEach((cls) => {
-    if (!cls) return;
-    if (Array.isArray(cls)) {
-      result.push(...cls);
-    } else {
-      result.push(cls);
-    }
-  });
-  const filtered = result.join(' ').trim();
-  return filtered.length > 0 ? filtered : undefined;
+function joinClassNames(...classes: unknown[]): string | undefined {
+  return normalizeClass(classes) || undefined;
 }
 
 const screenContentRect = computed(() => {

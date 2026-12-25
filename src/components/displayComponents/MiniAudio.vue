@@ -122,6 +122,7 @@ import {
   defineComponent,
   h,
   isVNode,
+  normalizeClass,
   type CSSProperties,
   type HTMLAttributes,
   type ImgHTMLAttributes,
@@ -312,18 +313,8 @@ const RenderVNode = defineComponent({
 });
 
 // Helper to join class names
-function joinClassNames(...classes: (string | string[] | undefined)[]): string | undefined {
-  const result: string[] = [];
-  classes.forEach((cls) => {
-    if (!cls) return;
-    if (Array.isArray(cls)) {
-      result.push(...cls);
-    } else {
-      result.push(cls);
-    }
-  });
-  const filtered = result.join(' ').trim();
-  return filtered.length > 0 ? filtered : undefined;
+function joinClassNames(...classes: unknown[]): string | undefined {
+  return normalizeClass(classes) || undefined;
 }
 
 const getAnimationDuration = (index: number): number => {

@@ -153,7 +153,6 @@
 <template>
   <div
     id="screenboard-interface"
-    ref="screenboardRef"
     :style="{
       position: 'relative',
       display: showAspect ? 'block' : 'none',
@@ -170,7 +169,6 @@
   >
     <div
       id="screenboardContent"
-      ref="screenboardContentRef"
       :style="{
         position: 'relative',
         display: 'flex',
@@ -592,8 +590,6 @@ const shape = ref<ShapeName | null>(null);
 const toolbarVisible = ref(false);
 const dropdownOpen = ref<string | null>(null);
 const canvasRef = ref<HTMLCanvasElement | null>(null);
-const screenboardRef = ref<HTMLDivElement | null>(null);
-const screenboardContentRef = ref<HTMLDivElement | null>(null);
 
 let canvas: HTMLCanvasElement | null = null;
 let ctx: CanvasRenderingContext2D | null = null;

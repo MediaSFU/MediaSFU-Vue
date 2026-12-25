@@ -69,6 +69,7 @@ import {
   defineComponent,
   h,
   isVNode,
+  normalizeClass,
   type CSSProperties,
   type HTMLAttributes,
   type ImgHTMLAttributes,
@@ -271,17 +272,8 @@ const RenderVNode = defineComponent({
 });
 
 // Helper to merge classes
-function joinClassNames(...classes: (string | string[] | undefined)[]): string[] {
-  const result: string[] = [];
-  classes.forEach(cls => {
-    if (!cls) return;
-    if (Array.isArray(cls)) {
-      result.push(...cls);
-    } else {
-      result.push(cls);
-    }
-  });
-  return result;
+function joinClassNames(...classes: unknown[]): string[] {
+  return classes.map((one) => normalizeClass(one)).filter(Boolean);
 }
 
 function normalizeFontSize(fontSize: MiniCardProps['fontSize'], fallback = 14): string {

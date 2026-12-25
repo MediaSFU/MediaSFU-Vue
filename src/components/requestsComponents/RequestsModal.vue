@@ -213,7 +213,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, h, isVNode, defineComponent } from 'vue';
+import { ref, computed, watch, h, isVNode, defineComponent, normalizeClass } from 'vue';
 import type { PropType, VNodeChild, HTMLAttributes, ButtonHTMLAttributes, InputHTMLAttributes, CSSProperties } from 'vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
@@ -224,9 +224,8 @@ import type { MediaSFUSocket } from '../../types/socket';
 import type { Component } from 'vue';
 
 // Helper function
-function joinClassNames(...classes: Array<string | undefined | null | false>): string | undefined {
-  const result = classes.filter(Boolean).join(' ').trim();
-  return result || undefined;
+function joinClassNames(...classes: unknown[]): string | undefined {
+  return normalizeClass(classes) || undefined;
 }
 
 export interface RequestsModalParameters {
