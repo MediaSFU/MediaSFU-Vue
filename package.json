@@ -1,6 +1,6 @@
 {
   "name": "mediasfu-vue",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "private": false,
   "type": "module",
   "publishConfig": {
@@ -104,7 +104,7 @@
   "dependencies": {
     "@mediapipe/selfie_segmentation": "^0.1.1675465747",
     "bootstrap": "^5.3.8",
-    "mediasfu-shared": "^1.9.0",
+    "mediasfu-shared": "^1.9.1",
     "universal-cookie": "^8.0.1"
   },
   "devDependencies": {

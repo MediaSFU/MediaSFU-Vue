@@ -1017,6 +1017,7 @@ import {
   pauseOriginalProducer as sharedPauseOriginalProducer,
   resumeOriginalProducer as sharedResumeOriginalProducer,
   stopConsumingTranslation as sharedStopConsumingTranslation,
+  translatedVoiceOf,
   type TranslationConsumerSwitchParameters,
 } from 'mediasfu-shared';
 
@@ -3425,7 +3426,7 @@ const pauseTranslatedOriginalsForMembers = async (members: Participant[]) => {
       continue;
     }
 
-    await pauseOriginalTranslationProducer(
+    await pauseOriginalIfTranslated(
       translationParticipant.translationOriginalProducerId,
       speakerId,
     );
@@ -3527,6 +3528,15 @@ const pauseOriginalTranslationProducer = async (
     speakerId,
     parameters: getTranslationSwitchParameters(),
   });
+};
+
+// Until its translated voice is here, the original keeps playing; startConsumingTranslation pauses it when the voice comes.
+const pauseOriginalIfTranslated = async (originalProducerId: string, speakerId?: string) => {
+  const candidates = [originalProducerId, ...getOriginalProducerCandidatesForSpeaker(speakerId, originalProducerId)];
+  const parameters = getAllParams();
+  if (candidates.some((candidate) => translatedVoiceOf(candidate, parameters))) {
+    await pauseOriginalTranslationProducer(originalProducerId, speakerId);
+  }
 };
 
 const resumeOriginalTranslationProducer = async (
@@ -7907,7 +7917,7 @@ async function connect_Socket(
             originalProducerId: string;
             enabled: boolean;
           },
-          pauseOriginalProducer: pauseOriginalTranslationProducer,
+          pauseOriginalProducer: pauseOriginalIfTranslated,
           resumeOriginalProducer: resumeOriginalTranslationProducer,
           stopConsumingTranslationForSpeaker,
           updateSpeakerTranslationState,

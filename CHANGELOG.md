@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.1 — 2026-12-27
+
+Repairs for rooms with separate groups (breakout rooms) and for live translation. No change is needed in your app. Needs `mediasfu-shared` 1.9.1, which is installed with it.
+
+- **When separate groups end, everybody hears everybody again.** Before, the pictures of the other groups came back but not their voices, so people went on hearing only their old group.
+- **While groups run, you hear a translated speaker of your group.** Before, that speaker went silent when the groups started or changed.
+- **With captions only, a translated speaker is heard in their own voice.** Before, their voice was muted although no translated voice took its place.
+- **The host is heard in the main room again** when groups are started a second time after the host had visited one.
+
 ## 1.9.0 — 2026-12-23
 
 - **A room in one line.** `<MediasfuRoom room="p12345678" name="ava" server="/api/mediasfu" />` joins at once, shows what is happening before and after the call, and keeps your key on your server. Leave out `room` to create one, leave out `name` for the form. `preset` picks a call, meeting, webinar, broadcast or audio room.

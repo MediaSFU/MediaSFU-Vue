@@ -19,17 +19,12 @@
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount, nextTick, type CSSProperties, type Component } from 'vue';
 import MiniAudio from '../../../components/displayComponents/MiniAudio.vue';
+import { translatedVoiceOf } from 'mediasfu-shared';
 import type { types as MediasoupClientTypes } from 'mediasoup-client';
 import type { BreakoutParticipant, Participant } from '../../../SharedTypes';
 
 type Consumer = MediasoupClientTypes.Consumer;
 
-interface SpeakerTranslationState {
-  enabled?: boolean;
-  speakerId?: string;
-  speakerName?: string;
-  originalProducerId?: string;
-}
 
 interface MiniAudioPlayerParameters {
   breakOutRoomStarted: boolean;
@@ -108,88 +103,21 @@ const clearAudioStateRetryTimer = () => {
 const getUpdatedParams = () =>
   (props.parameters.getUpdatedAllParams?.() ?? props.parameters) as MiniAudioPlayerParameters & Record<string, unknown>;
 
-const getParticipantForProducer = (
-  updatedParams: MiniAudioPlayerParameters & Record<string, unknown>,
-) => (updatedParams.participants as Participant[] | undefined)?.find(
-  (participant) => participant.audioID === props.remoteProducerId,
-);
-
-const getSpeakerNameForProducer = (
-  updatedParams: MiniAudioPlayerParameters & Record<string, unknown>,
-  participant?: Participant,
-) => {
-  if (participant?.name) {
-    return participant.name;
-  }
-
-  const propName = typeof props.miniAudioProps?.name === 'string'
-    ? props.miniAudioProps.name
-    : undefined;
-  if (propName) {
-    return propName;
-  }
-
-  const namedStream = (updatedParams.audStreamNames as Array<{ producerId?: string; name?: string }> | undefined)
-    ?.find((stream) => stream.producerId === props.remoteProducerId && typeof stream.name === 'string');
-  if (namedStream?.name) {
-    return namedStream.name;
-  }
-
-  return (updatedParams.allAudioStreams as Array<{ producerId?: string; name?: string }> | undefined)
-    ?.find((stream) => stream.producerId === props.remoteProducerId && typeof stream.name === 'string')
-    ?.name;
-};
-
-const isTranslationSuppressingOriginal = (
-  updatedParams: MiniAudioPlayerParameters & Record<string, unknown>,
-  participant?: Participant,
-) => {
-  const activeTranslationProducerIds = updatedParams.activeTranslationProducerIds as Set<string> | undefined;
-  if (activeTranslationProducerIds?.has(props.remoteProducerId)) {
-    return false;
-  }
-
-  const speakerTranslationStates = updatedParams.speakerTranslationStates as
-    | Map<string, SpeakerTranslationState>
-    | undefined;
-  const speakerName = getSpeakerNameForProducer(updatedParams, participant);
-
-  if (!speakerTranslationStates?.size) {
-    return false;
-  }
-
-  if (speakerName) {
-    const speakerState = speakerTranslationStates.get(speakerName);
-
-    if (speakerState?.enabled) {
-      return true;
-    }
-  }
-
-  return Array.from(speakerTranslationStates.values()).some((speakerState) => {
-    if (!speakerState?.enabled) {
-      return false;
-    }
-
-    if (speakerState.originalProducerId === props.remoteProducerId) {
-      return true;
-    }
-
-    if (!speakerName) {
-      return false;
-    }
-
-    return (
-      speakerState.speakerId === speakerName ||
-      speakerState.speakerName === speakerName
-    );
-  });
+// The original is muted only while this listener hears a translated voice in its place. A speaker whose translation is on
+// is not enough: with captions only there is no voice, and one that is paused or gone replaces nothing.
+const isTranslationSuppressingOriginal = (updatedParams: MiniAudioPlayerParameters & Record<string, unknown>) => {
+  const transports = (updatedParams.consumerTransports ?? []) as {
+    producerId?: string;
+    consumer?: { paused?: boolean; closed?: boolean };
+  }[];
+  return translatedVoiceOf(props.remoteProducerId, updatedParams, (voiceId) =>
+    transports.some(({ producerId, consumer }) => producerId === voiceId && consumer && !consumer.paused && !consumer.closed),
+  ) !== undefined;
 };
 
 const applyAudioElementState = (
   stream: MediaStream | null,
   updatedParams: MiniAudioPlayerParameters & Record<string, unknown> = getUpdatedParams(),
-  participant: Participant | undefined = getParticipantForProducer(updatedParams),
 ) => {
   const element = audioRef.value;
   if (!element) {
@@ -200,7 +128,7 @@ const applyAudioElementState = (
     element.srcObject = stream;
   }
 
-  const translationSuppressingOriginal = isTranslationSuppressingOriginal(updatedParams, participant);
+  const translationSuppressingOriginal = isTranslationSuppressingOriginal(updatedParams);
   element.muted = translationSuppressingOriginal;
 
   if (!stream || translationSuppressingOriginal) {
@@ -300,7 +228,7 @@ const startMonitoring = () => {
       : [];
     const displayedNames = Array.isArray(dispActiveNames) ? dispActiveNames : [];
     const participant = (participants as Participant[]).find((obj) => obj.audioID === props.remoteProducerId);
-    const translationSuppressingOriginal = applyAudioElementState(props.stream, updatedParams, participant);
+    const translationSuppressingOriginal = applyAudioElementState(props.stream, updatedParams);
 
     let audioActiveInRoom = true;
     if (participant && breakOutRoomStarted && !breakOutRoomEnded) {
