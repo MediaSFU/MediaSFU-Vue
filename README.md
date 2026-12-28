@@ -68,7 +68,7 @@ const account = {
 
 const created = await createRoomOnMediaSFU({
   payload: {
-    action: 'create', userName: 'dana', duration: 60, capacity: 10, eventType: 'conference',
+    action: 'create', userName: 'dana', duration: 60, capacity: 10, supportSIP: false, eventType: 'conference',
     signAssist: {
       signers: ['dana'],
       avatar: true,
@@ -88,6 +88,8 @@ const { roomName } = created.data;
 await getSignAssistOnMediaSFU({ roomName, ...account });
 await stopSignAssistOnMediaSFU({ roomName, ...account });
 ```
+
+A room that people can also join by phone has at most 5 places. That is why examples for more people send `supportSIP: false`.
 
 `signers` are the user names whose signing is read. For BSL, use `signLanguage: 'bfi'` with `signers: []`: the avatar signs
 what is said.
@@ -173,7 +175,7 @@ MediaSFU Open, pass `local-link` instead.
 | Try it on your own computer | `:credentials` | `:credentials` |
 | Keep the key on your server | `server` | `:create-media-s-f-u-room` and `:join-media-s-f-u-room`, both |
 | Skip the form: name and room come from your app | `name` and `room` | [example](#skip-the-join-form) |
-| Say how long a new room lasts and how many fit | `:new-room="{ duration: 60, capacity: 10 }"` | in `:no-u-i-pre-join-options` |
+| Say how long a new room lasts and how many fit | `:new-room="{ duration: 60, capacity: 5 }"` | in `:no-u-i-pre-join-options` |
 | Show your logo, your colors, a light room | `:config` | `:config` |
 | Leave out buttons | `config.hide`, or a `preset` | `config.hide` |
 | Start with the microphone or camera on | `config.start` | `config.start` |
@@ -274,7 +276,7 @@ const room = useMediasfuHeadless();
 ```
 
 To create the room instead, pass
-`{ action: 'create', userName, duration: 60, capacity: 10, eventType: 'conference' }`. A `userName` has 2 to 10 letters or
+`{ action: 'create', userName, duration: 60, capacity: 10, supportSIP: false, eventType: 'conference' }`. A `userName` has 2 to 10 letters or
 digits and starts with a letter.
 
 ### Colors and font
@@ -468,6 +470,7 @@ const created = await createRoomOnMediaSFU({
     userName: 'host01',
     duration: 60,
     capacity: 10,
+    supportSIP: false,
     signAssist: { signers: ['host01'], avatar: true, required: false }, // or simply: signAssist: true
   },
   apiUserName,
@@ -531,6 +534,7 @@ const created = await createRoomOnMediaSFU({
     userName: 'host01',
     duration: 60,
     capacity: 10,
+    supportSIP: false,
     signAssist: { signers: ['host01'], avatar: true },
     extra: { someNewField: true }, // sent as is beside the typed fields
   },
