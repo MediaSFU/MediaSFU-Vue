@@ -5,6 +5,7 @@
 Repairs for rooms with separate groups (breakout rooms) and for live translation. No change is needed in your app. Needs `mediasfu-shared` 1.9.1, which is installed with it.
 
 - **When separate groups end, everybody hears everybody again.**
+- **Whoever is muted when groups begin or end is heard as soon as they unmute.**
 - **While groups run, you go on hearing a translated speaker of your group.**
 - **With captions only, a translated speaker is heard in their own voice.**
 - **The host is heard in the main room** when groups are started a second time after the host had visited one.
