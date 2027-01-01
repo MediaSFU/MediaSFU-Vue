@@ -160,7 +160,7 @@ Everything is optional, and your editor offers every value. `MediasfuRoom` also 
 
 `server="/api/mediasfu"` sends `POST /api/mediasfu/create-room` and `POST /api/mediasfu/join-room` with the room request as
 JSON. Your routes add your key, pass the request to MediaSFU, and answer `{ success: true, data }` with MediaSFU's answer in
-`data`, or `{ success: false, error }`. The [guide](https://mediasfu.com/docs/usage/secure-backend-proxy/) has the complete
+`data`, or `{ success: false, error }`. A create carries an `Idempotency-Key`; pass it on to MediaSFU, and every press gets a room of its own, never two. The [guide](https://mediasfu.com/docs/usage/secure-backend-proxy/) has the complete
 server to copy. What people may do in the room, and sign language, are decided there too: they are fields of the create
 request. Send your own sign-in along with
 `:server="{ url: '/api/mediasfu', headers: () => ({ Authorization: token }) }"`.
