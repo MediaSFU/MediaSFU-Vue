@@ -1,4 +1,4 @@
-import { isDemo, isGivenUp, notSent, waitForDevice, wasSent } from 'mediasfu-shared';
+import { isDemo, isGivenUp, notSent, waitForDevice, wasSent, watchCamera } from 'mediasfu-shared';
 import type { types as MediasoupClientTypes } from 'mediasoup-client';
 import type { Socket } from 'socket.io-client';
 import type {
@@ -271,6 +271,7 @@ export const streamSuccessVideo: StreamSuccessVideoType = async ({
       notSent({ kind: 'video', track: cameraTrack, stream: localStream, told, showAlert });
       return;
     }
+    watchCamera({ camera: cameraTrack, parameters });
 
     videoAlreadyOn = true;
     updateVideoAlreadyOn(videoAlreadyOn);
