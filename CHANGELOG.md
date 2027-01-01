@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.2 — 2027-01-02
+
+No change is needed in your app, unless it asks for more than 5 people and counts on phone access: then name it, see below. Needs `mediasfu-shared` 1.9.3, which is installed with it.
+
+- **Rooms for more than 5 people get all their places.** A room with phone access has up to 5, so the one-line room and the form ask for a larger one without it. For phone access, say so: `<MediasfuRoom :new-room="{ supportSIP: true }" />`. For up to 5 people your account's own setting counts, as before.
+- **Screen sharing asks at the right moment.** Safari opens its picker only directly in a tap, so there the picker comes first; the screen is sent once the room allows it.
+- **A camera or shared screen now also appears when it arrives very early.**
+- **In separate groups you hear your own group from the first moment,** also when groups begin or change quickly.
+- **Changing the microphone often costs nothing:** the level of the one before is no longer measured.
+
 ## 1.9.1 — 2026-12-27
 
 Repairs for rooms with separate groups (breakout rooms) and for live translation. No change is needed in your app. Needs `mediasfu-shared` 1.9.1, which is installed with it.
