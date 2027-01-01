@@ -1,3 +1,4 @@
+import { phoneAccess } from './phoneAccess';
 import { computed, type ComputedRef } from 'vue';
 import { hintOnce } from 'mediasfu-shared';
 import type { CreateRoomOnMediaSFUType, JoinRoomOnMediaSFUType, PreJoinError } from 'mediasfu-shared';
@@ -20,8 +21,11 @@ export interface RoomStartOptions {
   server?: RoomServer;
   /** Your API user name and key, in place of `server`. Only on your own computer: anyone who opens the page can read them. */
   credentials?: { apiUserName: string; apiKey: string };
-  /** For a room this creates: minutes it lasts, and how many people fit. Default 60 minutes, 10 people. */
-  newRoom?: { duration?: number; capacity?: number };
+  /**
+   * For a room this creates: minutes it lasts, and how many people fit. Default 60 minutes, 10 people.
+   * `supportSIP: true` lets people join by phone; such a room has up to 5 places.
+   */
+  newRoom?: { duration?: number; capacity?: number; supportSIP?: boolean };
   /** Logo, colors, hidden buttons, and what is on at the start. */
   config?: RoomConfig;
   /** The room could not be created or joined. The person sees the reason, too. In a template: `@error`. */
@@ -45,6 +49,7 @@ export const startOptions = ({ preset, room, name, newRoom }: RoomStartOptions):
       userName: name ?? '',
       duration: newRoom?.duration ?? 60,
       capacity: newRoom?.capacity ?? 10,
+      ...phoneAccess(newRoom?.capacity ?? 10, newRoom?.supportSIP),
       eventType: presetOf(preset).eventType,
     };
 

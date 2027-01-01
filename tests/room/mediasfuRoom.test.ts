@@ -35,7 +35,7 @@ describe('MediasfuRoom', () => {
   test('without a room it creates one of the kind the preset says', () => {
     const page = mount(Room, { props: { server: '/api/mediasfu', name: 'ava', preset: 'webinar', newRoom: { duration: 30 } } });
     expect(page.get('[role=status]').text()).toBe('Starting the room');
-    expect(seen.pages[0].noUIPreJoinOptions).toEqual({ action: 'create', userName: 'ava', duration: 30, capacity: 10, eventType: 'webinar' });
+    expect(seen.pages[0].noUIPreJoinOptions).toEqual({ action: 'create', userName: 'ava', duration: 30, capacity: 10, supportSIP: false, eventType: 'webinar' });
   });
 
   test('without a name it shows the form, filled with what is known', () => {

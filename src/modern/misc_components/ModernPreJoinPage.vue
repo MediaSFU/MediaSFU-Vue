@@ -137,6 +137,7 @@
 </template>
 
 <script setup lang="ts">
+import { phoneAccess } from '../mediasfu_components/phoneAccess';
 import { computed, markRaw, nextTick, onMounted, ref, watch } from 'vue';
 import {
   createRoomOnMediaSFU,
@@ -178,7 +179,7 @@ export interface ModernPreJoinPageProps {
   /** Called when a room could not be created or joined. */
   onPreJoinError?: OnPreJoinErrorType;
   /** What the form starts with. The person can still change everything. */
-  prefill?: { meetingID?: string; userName?: string; eventType?: EventType; duration?: number; capacity?: number };
+  prefill?: { meetingID?: string; userName?: string; eventType?: EventType; duration?: number; capacity?: number; supportSIP?: boolean };
   /** Show the logo as it is, wide logos too, not inside a round frame. */
   plainLogo?: boolean;
 }
@@ -401,6 +402,7 @@ const onCreateRoom = async () => {
       action: 'create',
       duration: parseInt(duration.value),
       capacity: parseInt(capacity.value),
+      ...phoneAccess(parseInt(capacity.value), props.prefill?.supportSIP),
       eventType: selectedEventType,
       userName: name.value,
       recordOnly: false,
